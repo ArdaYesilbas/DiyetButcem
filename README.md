@@ -32,7 +32,7 @@ Flutter uygulaması ──HTTPS + JWT──▶ .NET 10 Web API ──EF Core─�
 ```
 veritabani/   01_tablolar.sql (15 tablo), 02_temel_veri.sql (roller, besin grupları, 14 alerjen)
 api/          .NET 10 Web API (controller tabanlı); Models/ ve Data/ scaffold ile üretilir
-mobil/        Flutter uygulaması (gelecek)
+mobil/        Flutter uygulaması (flutter create ile oluşturulur, kodu lib/ altında)
 Docs/         Kurulum.md, CalismaDuzeni.md, SonrakiCommitMesaji.txt
 ```
 

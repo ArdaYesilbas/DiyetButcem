@@ -1,7 +1,7 @@
-# Kurulum: veritabanı, API ve scaffold
+# Kurulum: veritabanı, API, scaffold ve Flutter projesi
 
-Bu rehber projeyi bilgisayarına alıp veritabanını kurmayı, API'yi çalıştırmayı ve scaffold ile C# sınıflarını
-üretmeyi adım adım anlatır.
+Bu rehber projeyi bilgisayarına alıp veritabanını kurmayı, API'yi çalıştırmayı, scaffold ile C# sınıflarını
+üretmeyi ve Flutter projesini oluşturmayı adım adım anlatır.
 
 ## Gerekenler
 
@@ -70,11 +70,22 @@ GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
 | Could not execute because the specified command or file was not found | `dotnet-ef` aracı kurulu değil | `dotnet tool install --global dotnet-ef` |
 | Build failed | Proje derlenmiyor | `dotnet build` yaz, ilk hatayı Claude'a gönder |
 
-## 5. Üretilen dosyaları GitHub'a gönder
+## 5. Flutter projesini oluştur
 
-Scaffold ya da build hatayla bittiyse gönderme; hatayı Claude'a yaz.
+Deponun ana klasöründe (ör. `C:\Projeler\DiyetButcem`) terminalde:
 
-**Android Studio:** **Git > Commit...** (Ctrl+K). Listede `api/Models` ve `api/Data` altındaki yeni dosyaları işaretle.
+```
+flutter create --org com.diyetbutcem --project-name diyetbutcem --platforms android mobil
+```
+
+`mobil` klasörü oluşur. İstersen `cd mobil` ve `flutter run` ile emülatörde örnek sayaç uygulamasının açıldığını gör.
+Bu adım yalnızca Android dosyalarını üretmek için; uygulamanın kodunu (`mobil/lib/`) Claude yazacak.
+
+## 6. Üretilen dosyaları GitHub'a gönder
+
+Scaffold, build ya da flutter create hatayla bittiyse gönderme; hatayı Claude'a yaz.
+
+**Android Studio:** **Git > Commit...** (Ctrl+K). Listede `api/Models`, `api/Data` ve `mobil` altındaki yeni dosyaları işaretle.
 Mesaj kutusuna `Docs/SonrakiCommitMesaji.txt` dosyasının içeriğini yapıştır, **Commit and Push...**, sonra **Push**.
 
 **GitHub Desktop:** Yeni dosyalar listelenir. **Summary**'ye mesajın ilk satırını, **Description**'a gerisini

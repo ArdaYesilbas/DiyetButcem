@@ -1,13 +1,15 @@
-Scaffold: veritabanından üretilen modeller ve AppDbContext
+Scaffold modelleri ve Flutter projesi (bilgisayarda üretilen dosyalar)
 
-Neden: Database First. C# sınıfları 01_tablolar.sql ile kurulan tablolardan dotnet ef dbcontext scaffold
-komutuyla üretildi; API'nin kayıt, giriş ve diğer uçları bu sınıfları kullanacak.
+Neden: Database First'te C# sınıfları veritabanından üretilir; Flutter projesinin Android dosyaları da
+flutter create ile üretilir. İkisi de Arda'nın bilgisayarında üretildi. API'nin kayıt ve giriş uçları ile
+uygulamanın ekranları bunların üzerine yazılacak.
 
 Ne değişti:
 - api/Models/: 13 sınıf (Yetki, Kullanici, RefreshToken, KullaniciTercih, BesinGrubu, Besin, BesinOlcu,
   Alerjen, KullaniciSevmedigi, DiyetListesi, ListeKalemi, DiyetPlani, PlanKalemi). BesinAlerjen ve
   KullaniciAlerjen ara tabloları sınıf olarak değil, AppDbContext içinde çoktan çoğa ilişki olarak geldi.
 - api/Data/AppDbContext.cs: DbSet'ler ve ilişkiler.
+- mobil/: flutter create ile oluşturulan Flutter projesi (paket adı diyetbutcem, yalnızca Android).
 
-Nasıl denendi: Arda'nın bilgisayarında, yerel SQL Server'daki DiyetButcemDb'den scaffold hatasız çalıştı;
-ardından dotnet build hatasız bitti.
+Nasıl denendi: Arda'nın bilgisayarında, yerel SQL Server'daki DiyetButcemDb'den scaffold hatasız çalıştı,
+dotnet build hatasız bitti; flutter create hatasız tamamlandı.
