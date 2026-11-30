@@ -1,0 +1,37 @@
+# Genel
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+.idea/
+.vs/
+*.iml
+
+# Flutter (mobil/)
+mobil/.dart_tool/
+mobil/.flutter-plugins-dependencies
+mobil/.pub-cache/
+mobil/.pub/
+mobil/build/
+mobil/coverage/
+mobil/**/doc/api/
+mobil/android/app/debug
+mobil/android/app/profile
+mobil/android/app/release
+app.*.symbols
+app.*.map.json
+
+# Android imza anahtarı: git'e girmez
+*.jks
+*.keystore
+mobil/android/key.properties
+
+# .NET (api/)
+api/bin/
+api/obj/
+api/publish/
+*.user
+
+# Gizli ayarlar (bağlantı dizesi, JWT anahtarı, LLM anahtarı): git'e girmez
+api/appsettings.Local.json
+api/appsettings.Production.json
