@@ -18,6 +18,14 @@
 SET NOCOUNT ON;
 GO
 
+-- Güvenlik: üstteki listede master gibi bir sistem veritabanı seçiliyse hiçbir şey çalıştırılmaz.
+IF DB_NAME() IN (N'master', N'model', N'msdb', N'tempdb')
+BEGIN
+    RAISERROR (N'Bu script sistem veritabanında çalıştırılamaz. Üstteki listeden DiyetButcemDb''yi seçip tekrar çalıştır.', 16, 1);
+    SET NOEXEC ON;
+END
+GO
+
 /* ---------- Kimlik ---------- */
 
 CREATE TABLE dbo.Yetki (
@@ -224,6 +232,10 @@ CREATE TABLE dbo.PlanKalemi (
 GO
 
 CREATE INDEX IX_PlanKalemi_DiyetPlaniId_GunNo ON dbo.PlanKalemi (DiyetPlaniId, GunNo);
+GO
+
+-- Güvenlik kontrolü durdurduysa oturumu normale döndürür.
+SET NOEXEC OFF;
 GO
 
 /*

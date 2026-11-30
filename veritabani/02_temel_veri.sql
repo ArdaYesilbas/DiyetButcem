@@ -8,6 +8,14 @@
 SET NOCOUNT ON;
 GO
 
+-- Güvenlik: tablolar yoksa ya da yanlış veritabanı seçiliyse hiçbir şey çalıştırılmaz.
+IF OBJECT_ID(N'dbo.Yetki', N'U') IS NULL
+BEGIN
+    RAISERROR (N'Tablolar bu veritabanında yok. Üstteki listeden DiyetButcemDb''yi seç; önce 01_tablolar.sql çalışmış olmalı.', 16, 1);
+    SET NOEXEC ON;
+END
+GO
+
 INSERT INTO dbo.Yetki (Ad)
 VALUES
     (N'Admin'),
@@ -46,6 +54,10 @@ VALUES
     (N'Sülfit'),
     (N'Acı bakla'),
     (N'Yumuşakçalar');
+GO
+
+-- Güvenlik kontrolü durdurduysa oturumu normale döndürür.
+SET NOEXEC OFF;
 GO
 
 /*
