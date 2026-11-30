@@ -11,8 +11,10 @@ Bu rehber projeyi bilgisayarına alıp veritabanını kurmayı, API'yi çalışt
 
 ## 1. Depoyu bilgisayarına al
 
-Android Studio: **File > New > Project from Version Control**, URL `https://github.com/ArdaYesilbas/DiyetButcem`,
-klasör örneğin `C:\Projeler\DiyetButcem`, **Clone**.
+Android Studio karşılama ekranındaysan: **More Actions > Get from Version Control** (bazı sürümlerde
+"Get from VCS"). Açık bir proje varsa: **File > New > Project from Version Control**.
+URL `https://github.com/ArdaYesilbas/DiyetButcem`, klasör örneğin `C:\Projeler\DiyetButcem`, **Clone**.
+"Git is not installed" uyarısı çıkarsa yanındaki **Download and Install** bağlantısına tıkla, sonra tekrar dene.
 
 GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
 
