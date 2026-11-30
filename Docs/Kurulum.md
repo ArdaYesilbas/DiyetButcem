@@ -1,0 +1,83 @@
+# Kurulum: veritabanı, API ve scaffold
+
+Bu rehber projeyi bilgisayarına alıp veritabanını kurmayı, API'yi çalıştırmayı ve scaffold ile C# sınıflarını
+üretmeyi adım adım anlatır.
+
+## Gerekenler
+
+- .NET 10 SDK (`dotnet --version` 10 ile başlamalı)
+- SQL Server (Express ya da Developer) ve SSMS
+- Android Studio ve Flutter (uygulama adımlarında lazım olacak)
+
+## 1. Depoyu bilgisayarına al
+
+Android Studio: **File > New > Project from Version Control**, URL `https://github.com/ArdaYesilbas/DiyetButcem`,
+klasör örneğin `C:\Projeler\DiyetButcem`, **Clone**.
+
+GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
+
+## 2. Veritabanını kur (SSMS)
+
+1. SSMS'i aç ve kendi SQL Server'ına bağlan. Bağlanırken **Server name** kutusunda yazanı not et
+   (ör. `.`, `.\SQLEXPRESS`, `(localdb)\MSSQLLocalDB`); 3. ve 4. adımlarda lazım.
+2. Object Explorer'da **Databases**'e sağ tıkla, **New Database...**, ad `DiyetButcemDb`, **OK**.
+3. **File > Open > File...** ile `veritabani\01_tablolar.sql` dosyasını aç. Üstteki veritabanı listesinden
+   `DiyetButcemDb`'yi seç ve **Execute** (F5). Alttaki mesajlarda hata olmamalı.
+4. Aynısını `veritabani\02_temel_veri.sql` için yap.
+5. Kontrol: `SELECT * FROM dbo.Alerjen;` 14 satır döndürmeli.
+
+## 3. API'yi bir kez çalıştır
+
+1. `api\appsettings.Local.ornek.json` dosyasını aynı klasöre `appsettings.Local.json` adıyla kopyala.
+   İçindeki `Server=.` kısmını SSMS'teki server adınla değiştir. JSON'da ters eğik çizgi iki kez yazılır:
+   `Server=.\\SQLEXPRESS`. Bu dosya git'e girmez.
+2. Terminal aç (Android Studio'da alttaki **Terminal** sekmesi ya da PowerShell):
+
+   ```
+   cd C:\Projeler\DiyetButcem\api
+   dotnet run
+   ```
+
+3. `Now listening on: http://0.0.0.0:5000` yazınca tarayıcıda `http://localhost:5000/api/durum` adresini aç.
+   `{"durum":"çalışıyor", ...}` görmelisin. Durdurmak için terminalde Ctrl+C.
+
+## 4. Scaffold: tablolardan C# sınıflarını üret
+
+1. EF aracını kontrol et: `dotnet ef --version`.
+   - Komut bulunamazsa: `dotnet tool install --global dotnet-ef`
+   - Sürüm 10 ile başlamıyorsa: `dotnet tool update --global dotnet-ef`
+2. `api` klasöründeyken şu komutu tek satır olarak çalıştır. `Server=.` kısmını kendi server adınla değiştir;
+   komut satırında ters eğik çizgi tek yazılır (`Server=.\SQLEXPRESS`):
+
+   ```
+   dotnet ef dbcontext scaffold "Server=.;Database=DiyetButcemDb;Trusted_Connection=True;TrustServerCertificate=True" Microsoft.EntityFrameworkCore.SqlServer --output-dir Models --context-dir Data --context AppDbContext --no-onconfiguring --no-pluralize
+   ```
+
+   Bayraklar dersteki gibi: sınıflar `Models`'e, `AppDbContext` `Data`'ya gider, bağlantı dizesi koda gömülmez,
+   adlar çoğullanmaz.
+3. Sonuç: `api\Models\` içinde 13 dosya ve `api\Data\AppDbContext.cs`. `BesinAlerjen` ve `KullaniciAlerjen` ara
+   tabloları ayrı sınıf olmaz; `AppDbContext` içinde çoktan çoğa ilişki olarak gelir (ör. `Besin.Alerjen` listesi).
+   Bu dosyalar elle değiştirilmez.
+4. `dotnet build` yaz: sonunda `0 Error(s)` görmelisin.
+
+### Sık hatalar
+
+| Hata mesajı | Neden | Çözüm |
+| --- | --- | --- |
+| A network-related or instance-specific error | Server adı yanlış ya da SQL Server çalışmıyor | SSMS'teki server adını aynen yaz |
+| The certificate chain was issued by an authority that is not trusted | Bağlantı şifreli, yerel sertifika güvenilir değil | Bağlantı dizesinde `TrustServerCertificate=True` olsun |
+| Cannot open database "DiyetButcemDb" | Veritabanı yok ya da adı farklı | 2. adımı kontrol et |
+| Could not execute because the specified command or file was not found | `dotnet-ef` aracı kurulu değil | `dotnet tool install --global dotnet-ef` |
+| Build failed | Proje derlenmiyor | `dotnet build` yaz, ilk hatayı Claude'a gönder |
+
+## 5. Üretilen dosyaları GitHub'a gönder
+
+Scaffold ya da build hatayla bittiyse gönderme; hatayı Claude'a yaz.
+
+**Android Studio:** **Git > Commit...** (Ctrl+K). Listede `api/Models` ve `api/Data` altındaki yeni dosyaları işaretle.
+Mesaj kutusuna `Docs/SonrakiCommitMesaji.txt` dosyasının içeriğini yapıştır, **Commit and Push...**, sonra **Push**.
+
+**GitHub Desktop:** Yeni dosyalar listelenir. **Summary**'ye mesajın ilk satırını, **Description**'a gerisini
+yapıştır, **Commit to main**, sonra **Push origin**.
+
+`appsettings.Local.json` listede görünmemeli (git'e girmez). Görünürse işaretleme.

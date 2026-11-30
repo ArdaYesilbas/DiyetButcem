@@ -1,0 +1,13 @@
+Scaffold: veritabanından üretilen modeller ve AppDbContext
+
+Neden: Database First. C# sınıfları 01_tablolar.sql ile kurulan tablolardan dotnet ef dbcontext scaffold
+komutuyla üretildi; API'nin kayıt, giriş ve diğer uçları bu sınıfları kullanacak.
+
+Ne değişti:
+- api/Models/: 13 sınıf (Yetki, Kullanici, RefreshToken, KullaniciTercih, BesinGrubu, Besin, BesinOlcu,
+  Alerjen, KullaniciSevmedigi, DiyetListesi, ListeKalemi, DiyetPlani, PlanKalemi). BesinAlerjen ve
+  KullaniciAlerjen ara tabloları sınıf olarak değil, AppDbContext içinde çoktan çoğa ilişki olarak geldi.
+- api/Data/AppDbContext.cs: DbSet'ler ve ilişkiler.
+
+Nasıl denendi: Arda'nın bilgisayarında, yerel SQL Server'daki DiyetButcemDb'den scaffold hatasız çalıştı;
+ardından dotnet build hatasız bitti.

@@ -11,7 +11,8 @@ Uygulama diyetisyenin yerine geçmez. Alerji kesin yasaktır, "sevmiyorum" esnek
 
 ## Durum
 
-Geliştirme sürüyor. Şu an depoda veritabanı şeması ve temel veriler var; .NET API ve Flutter uygulaması sonraki commit'lerde gelecek.
+Geliştirme sürüyor. Depoda veritabanı şeması, temel veriler ve .NET 10 API'nin iskeleti (`GET api/durum`) var.
+Sıradaki adımlar: scaffold ile modeller, kayıt ve giriş uçları, Flutter uygulaması.
 
 ## Nasıl çalışır
 
@@ -30,16 +31,15 @@ Flutter uygulaması ──HTTPS + JWT──▶ .NET 10 Web API ──EF Core─�
 
 ```
 veritabani/   01_tablolar.sql (15 tablo), 02_temel_veri.sql (roller, besin grupları, 14 alerjen)
-api/          .NET 10 Web API (gelecek)
+api/          .NET 10 Web API (controller tabanlı); Models/ ve Data/ scaffold ile üretilir
 mobil/        Flutter uygulaması (gelecek)
-Docs/         CalismaDuzeni.md
+Docs/         Kurulum.md, CalismaDuzeni.md, SonrakiCommitMesaji.txt
 ```
 
-## Veritabanını kurma (SSMS)
+## Kurulum
 
-1. Yerelde `DiyetButcemDb` adında boş bir veritabanı oluştur (hostingde Plesk'te açtığın veritabanını kullan).
-2. O veritabanı seçiliyken `veritabani/01_tablolar.sql` dosyasını çalıştır.
-3. Ardından `veritabani/02_temel_veri.sql` dosyasını çalıştır.
+Veritabanını SSMS'te kurmak, API'yi çalıştırmak ve scaffold ile modelleri üretmek için adım adım rehber:
+[Docs/Kurulum.md](Docs/Kurulum.md).
 
 ## Gizli bilgiler
 

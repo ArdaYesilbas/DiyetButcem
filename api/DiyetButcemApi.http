@@ -1,0 +1,6 @@
+@DiyetButcemApi_HostAddress = http://localhost:5000
+
+GET {{DiyetButcemApi_HostAddress}}/api/durum
+Accept: application/json
+
+###

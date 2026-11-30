@@ -18,6 +18,7 @@ Claude, Arda'nın bilgisayarındaki terminale komut yazamaz. Bu yüzden Git işl
 
 Android Studio: **File > New > Project from Version Control**, adres `https://github.com/ArdaYesilbas/DiyetButcem`.
 Flutter uygulaması `mobil/` klasöründedir; API `api/` klasöründe Visual Studio ya da VS Code ile açılır.
+Veritabanını kurma, API'yi çalıştırma ve scaffold adımları: `Docs/Kurulum.md`.
 
 ## Tipik bir tur
 
