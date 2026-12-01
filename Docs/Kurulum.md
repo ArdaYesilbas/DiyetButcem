@@ -48,7 +48,16 @@ GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
 1. EF aracını kontrol et: `dotnet ef --version`.
    - Komut bulunamazsa: `dotnet tool install --global dotnet-ef`
    - Sürüm 10 ile başlamıyorsa: `dotnet tool update --global dotnet-ef`
-2. `api` klasöründeyken şu komutu tek satır olarak çalıştır. `Server=.` kısmını kendi server adınla değiştir;
+2. `dotnet --list-runtimes` yaz. Listede `Microsoft.AspNetCore.App 10.` ile başlayan satır yoksa
+   [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)'yı kur (Windows x64 Installer), sonra terminali
+   kapatıp aç. Bilgisayarda yalnızca .NET 11 olsa bile proje .NET 10 olduğu için .NET 10 gerekir.
+3. Paketleri indir (proje ilk kez açıldığında bir kez; `dotnet ef` bunu kendisi yapmaz):
+
+   ```
+   dotnet restore
+   ```
+
+4. `api` klasöründeyken şu komutu tek satır olarak çalıştır. `Server=.` kısmını kendi server adınla değiştir;
    komut satırında ters eğik çizgi tek yazılır (`Server=.\SQLEXPRESS`):
 
    ```
@@ -57,15 +66,17 @@ GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
 
    Bayraklar dersteki gibi: sınıflar `Models`'e, `AppDbContext` `Data`'ya gider, bağlantı dizesi koda gömülmez,
    adlar çoğullanmaz.
-3. Sonuç: `api\Models\` içinde 13 dosya ve `api\Data\AppDbContext.cs`. `BesinAlerjen` ve `KullaniciAlerjen` ara
+5. Sonuç: `api\Models\` içinde 13 dosya ve `api\Data\AppDbContext.cs`. `BesinAlerjen` ve `KullaniciAlerjen` ara
    tabloları ayrı sınıf olmaz; `AppDbContext` içinde çoktan çoğa ilişki olarak gelir (ör. `Besin.Alerjen` listesi).
    Bu dosyalar elle değiştirilmez.
-4. `dotnet build` yaz: sonunda `0 Error(s)` görmelisin.
+6. `dotnet build` yaz: sonunda `0 Error(s)` görmelisin.
 
 ### Sık hatalar
 
 | Hata mesajı | Neden | Çözüm |
 | --- | --- | --- |
+| NETSDK1004: project.assets.json bulunamadı / Unable to retrieve project metadata | Paketler henüz indirilmedi | `dotnet restore`, sonra komutu tekrarla |
+| Framework 'Microsoft.NETCore.App' (ya da 'Microsoft.AspNetCore.App'), version '10.0.x' was not found | .NET 10 kurulu değil | .NET 10 SDK'yı kur, terminali kapatıp aç |
 | A network-related or instance-specific error | Server adı yanlış ya da SQL Server çalışmıyor | SSMS'teki server adını aynen yaz |
 | The certificate chain was issued by an authority that is not trusted | Bağlantı şifreli, yerel sertifika güvenilir değil | Bağlantı dizesinde `TrustServerCertificate=True` olsun |
 | Cannot open database "DiyetButcemDb" | Veritabanı yok ya da adı farklı | 2. adımı kontrol et |
