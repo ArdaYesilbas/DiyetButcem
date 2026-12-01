@@ -1,8 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- API'ye bağlanmak için. Yayın (release) derlemesinde de gerekli. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- allowBackup="false": şifreli token deposu yedekten geri yüklenirse çözülemez; yedeklemeyi kapatıyoruz. -->
     <application
-        android:label="diyetbutcem"
+        android:label="DiyetBütçem"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,0 +1,158 @@
+import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
+import 'package:diyetbutcem/ekranlar/ana_ekran.dart';
+import 'package:diyetbutcem/ekranlar/kayit_ekrani.dart';
+import 'package:diyetbutcem/servisler/api_istemci.dart';
+import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
+import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
+import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
+import 'package:flutter/material.dart';
+
+/// E-posta ve şifreyle giriş ekranı.
+class GirisEkrani extends StatefulWidget {
+  const GirisEkrani({super.key});
+
+  @override
+  State<GirisEkrani> createState() => _GirisEkraniState();
+}
+
+class _GirisEkraniState extends State<GirisEkrani> {
+  final _formAnahtari = GlobalKey<FormState>();
+  final _eposta = TextEditingController();
+  final _sifre = TextEditingController();
+  final _kimlik = KimlikServisi();
+
+  EkranHali _hal = EkranHali.hazir;
+  String _hataMesaji = '';
+  bool _sifreGizli = true;
+
+  @override
+  void dispose() {
+    _eposta.dispose();
+    _sifre.dispose();
+    super.dispose();
+  }
+
+  Future<void> _girisYap() async {
+    if (!_formAnahtari.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _hal = EkranHali.yukleniyor);
+
+    try {
+      final kullanici = await _kimlik.girisYap(
+        email: _eposta.text.trim(),
+        sifre: _sifre.text,
+      );
+      if (!mounted) return;
+      // Geri tuşuyla giriş ekranına dönülmesin diye önceki ekranlar kaldırılır.
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => AnaEkran(kullanici: kullanici)),
+        (_) => false,
+      );
+    } on ApiHatasi catch (hata) {
+      _hataGoster(hata.mesaj);
+    } catch (_) {
+      _hataGoster('Beklenmeyen bir hata oluştu. Tekrar dene.');
+    }
+  }
+
+  void _hataGoster(String mesaj) {
+    if (!mounted) return;
+    setState(() {
+      _hal = EkranHali.hata;
+      _hataMesaji = mesaj;
+    });
+  }
+
+  void _kayitEkraninaGit() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const KayitEkrani()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final yukleniyor = _hal == EkranHali.yukleniyor;
+    final yazilar = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Form(
+              key: _formAnahtari,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.eco, size: 64, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(height: 8),
+                  Text('DiyetBütçem', textAlign: TextAlign.center, style: yazilar.headlineMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Diyet listeni bütçene göre planla.',
+                    textAlign: TextAlign.center,
+                    style: yazilar.bodyMedium,
+                  ),
+                  const SizedBox(height: 32),
+                  TextFormField(
+                    controller: _eposta,
+                    decoration: alanGorunumu('E-posta', Icons.mail_outline),
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    autocorrect: false,
+                    enabled: !yukleniyor,
+                    validator: epostaDogrula,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _sifre,
+                    decoration: alanGorunumu(
+                      'Şifre',
+                      Icons.lock_outline,
+                      sonEk: IconButton(
+                        tooltip: _sifreGizli ? 'Şifreyi göster' : 'Şifreyi gizle',
+                        icon: Icon(_sifreGizli ? Icons.visibility : Icons.visibility_off),
+                        onPressed: () => setState(() => _sifreGizli = !_sifreGizli),
+                      ),
+                    ),
+                    obscureText: _sifreGizli,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    enabled: !yukleniyor,
+                    validator: (deger) =>
+                        (deger == null || deger.isEmpty) ? 'Şifre gerekli.' : null,
+                    onFieldSubmitted: (_) => _girisYap(),
+                  ),
+                  if (_hal == EkranHali.hata) ...[
+                    const SizedBox(height: 16),
+                    HataKutusu(mesaj: _hataMesaji),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    style: anaButonStili,
+                    onPressed: yukleniyor ? null : _girisYap,
+                    child: yukleniyor
+                        ? const SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
+                          )
+                        : const Text('Giriş yap'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: yukleniyor ? null : _kayitEkraninaGit,
+                    child: const Text('Hesabın yok mu? Kayıt ol'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

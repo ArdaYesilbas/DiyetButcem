@@ -1,6 +1,47 @@
-@DiyetButcemApi_HostAddress = http://localhost:5000
+### DiyetBütçem API istekleri (Visual Studio, Rider ya da VS Code REST Client ile çalışır).
+### En kolay deneme yolu Swagger: http://localhost:5000/swagger
 
-GET {{DiyetButcemApi_HostAddress}}/api/durum
+@taban = http://localhost:5000
+
+### API ayakta mı?
+GET {{taban}}/api/durum
 Accept: application/json
 
-###
+### Kayıt (201 + token'lar; aynı e-posta ikinci kez 409)
+POST {{taban}}/api/auth/kayit
+Content-Type: application/json
+
+{
+  "adSoyad": "Deneme Kullanıcı",
+  "email": "deneme@ornek.com",
+  "sifre": "Deneme123"
+}
+
+### Giriş (200 + token'lar; yanlış şifre 401)
+POST {{taban}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "deneme@ornek.com",
+  "sifre": "Deneme123"
+}
+
+### Ben kimim? (Giriş yanıtındaki accessToken'ı aşağıya yapıştır)
+GET {{taban}}/api/auth/me
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Oturumu yenile (giriş yanıtındaki refreshToken)
+POST {{taban}}/api/auth/yenile
+Content-Type: application/json
+
+{
+  "refreshToken": "BURAYA_REFRESH_TOKEN"
+}
+
+### Çıkış (204)
+POST {{taban}}/api/auth/cikis
+Content-Type: application/json
+
+{
+  "refreshToken": "BURAYA_REFRESH_TOKEN"
+}

@@ -1,15 +1,11 @@
-Scaffold modelleri ve Flutter projesi (bilgisayarda üretilen dosyalar)
+pubspec.lock: http ve flutter_secure_storage paketleri eklendi
 
-Neden: Database First'te C# sınıfları veritabanından üretilir; Flutter projesinin Android dosyaları da
-flutter create ile üretilir. İkisi de Arda'nın bilgisayarında üretildi. API'nin kayıt ve giriş uçları ile
-uygulamanın ekranları bunların üzerine yazılacak.
+Neden: Kayıt ve giriş ekranları API'ye http paketiyle bağlanıyor, token'ları flutter_secure_storage ile
+telefonun şifreli deposunda saklıyor. Paketlerin tam sürümleri flutter pub get ile Arda'nın bilgisayarında
+pubspec.lock'a yazıldı; uygulama her yerde aynı sürümlerle derlensin diye dosya depoya giriyor.
 
 Ne değişti:
-- api/Models/: 13 sınıf (Yetki, Kullanici, RefreshToken, KullaniciTercih, BesinGrubu, Besin, BesinOlcu,
-  Alerjen, KullaniciSevmedigi, DiyetListesi, ListeKalemi, DiyetPlani, PlanKalemi). BesinAlerjen ve
-  KullaniciAlerjen ara tabloları sınıf olarak değil, AppDbContext içinde çoktan çoğa ilişki olarak geldi.
-- api/Data/AppDbContext.cs: DbSet'ler ve ilişkiler.
-- mobil/: flutter create ile oluşturulan Flutter projesi (paket adı diyetbutcem, yalnızca Android).
+- mobil/pubspec.lock: http, flutter_secure_storage ve bağımlılıkları eklendi.
 
-Nasıl denendi: Arda'nın bilgisayarında, yerel SQL Server'daki DiyetButcemDb'den scaffold hatasız çalıştı,
-dotnet build hatasız bitti; flutter create hatasız tamamlandı.
+Nasıl denendi: flutter pub get hatasız bitti. Emülatörde kayıt, giriş, uygulama yeniden açılınca oturumun
+hatırlanması, çıkış, yanlış şifre ve API kapalıyken hata mesajı denendi; flutter test geçti.

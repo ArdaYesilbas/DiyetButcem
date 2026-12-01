@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Yalnızca debug derlemesi: emülatörden bilgisayardaki API'ye (http://10.0.2.2:5000) şifresiz
+         bağlanmaya izin verir (res/xml/network_security_config.xml). Yayın derlemesinde bu izin yoktur. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>

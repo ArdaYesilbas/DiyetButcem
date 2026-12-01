@@ -1,0 +1,160 @@
+import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
+import 'package:diyetbutcem/ekranlar/ana_ekran.dart';
+import 'package:diyetbutcem/servisler/api_istemci.dart';
+import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
+import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
+import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
+import 'package:flutter/material.dart';
+
+/// Yeni hesap oluşturma ekranı. Kayıt başarılıysa doğrudan ana ekrana geçer.
+class KayitEkrani extends StatefulWidget {
+  const KayitEkrani({super.key});
+
+  @override
+  State<KayitEkrani> createState() => _KayitEkraniState();
+}
+
+class _KayitEkraniState extends State<KayitEkrani> {
+  final _formAnahtari = GlobalKey<FormState>();
+  final _adSoyad = TextEditingController();
+  final _eposta = TextEditingController();
+  final _sifre = TextEditingController();
+  final _sifreTekrar = TextEditingController();
+  final _kimlik = KimlikServisi();
+
+  EkranHali _hal = EkranHali.hazir;
+  String _hataMesaji = '';
+  bool _sifreGizli = true;
+
+  @override
+  void dispose() {
+    _adSoyad.dispose();
+    _eposta.dispose();
+    _sifre.dispose();
+    _sifreTekrar.dispose();
+    super.dispose();
+  }
+
+  Future<void> _kayitOl() async {
+    if (!_formAnahtari.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _hal = EkranHali.yukleniyor);
+
+    try {
+      final kullanici = await _kimlik.kayitOl(
+        adSoyad: _adSoyad.text.trim(),
+        email: _eposta.text.trim(),
+        sifre: _sifre.text,
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => AnaEkran(kullanici: kullanici)),
+        (_) => false,
+      );
+    } on ApiHatasi catch (hata) {
+      _hataGoster(hata.mesaj);
+    } catch (_) {
+      _hataGoster('Beklenmeyen bir hata oluştu. Tekrar dene.');
+    }
+  }
+
+  void _hataGoster(String mesaj) {
+    if (!mounted) return;
+    setState(() {
+      _hal = EkranHali.hata;
+      _hataMesaji = mesaj;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final yukleniyor = _hal == EkranHali.yukleniyor;
+
+    final gosterGizle = IconButton(
+      tooltip: _sifreGizli ? 'Şifreyi göster' : 'Şifreyi gizle',
+      icon: Icon(_sifreGizli ? Icons.visibility : Icons.visibility_off),
+      onPressed: () => setState(() => _sifreGizli = !_sifreGizli),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Hesap oluştur')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formAnahtari,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _adSoyad,
+                  decoration: alanGorunumu('Ad soyad', Icons.person_outline),
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.name],
+                  enabled: !yukleniyor,
+                  validator: adSoyadDogrula,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _eposta,
+                  decoration: alanGorunumu('E-posta', Icons.mail_outline),
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  enabled: !yukleniyor,
+                  validator: epostaDogrula,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _sifre,
+                  decoration: alanGorunumu('Şifre', Icons.lock_outline, sonEk: gosterGizle)
+                      .copyWith(helperText: 'En az 8 karakter'),
+                  obscureText: _sifreGizli,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.newPassword],
+                  enabled: !yukleniyor,
+                  validator: sifreDogrula,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _sifreTekrar,
+                  decoration: alanGorunumu('Şifre (tekrar)', Icons.lock_outline),
+                  obscureText: _sifreGizli,
+                  textInputAction: TextInputAction.done,
+                  enabled: !yukleniyor,
+                  validator: (deger) => deger != _sifre.text ? 'Şifreler aynı değil.' : null,
+                  onFieldSubmitted: (_) => _kayitOl(),
+                ),
+                if (_hal == EkranHali.hata) ...[
+                  const SizedBox(height: 16),
+                  HataKutusu(mesaj: _hataMesaji),
+                ],
+                const SizedBox(height: 24),
+                FilledButton(
+                  style: anaButonStili,
+                  onPressed: yukleniyor ? null : _kayitOl,
+                  child: yukleniyor
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : const Text('Kayıt ol'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Bütçeni, alerjilerini ve sevmediğin besinleri kayıttan sonra profilinden gireceksin.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

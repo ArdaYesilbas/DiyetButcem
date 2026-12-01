@@ -1,25 +1,98 @@
 // [GİRİŞ KODU] API'nin başlangıcı: servis kayıtları ve istek hattı.
+using System.Text;
+using System.Threading.RateLimiting;
+using DiyetButcemApi.Data;
+using DiyetButcemApi.Helpers;
+using DiyetButcemApi.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Gizli ayarlar (bağlantı dizesi, ileride JWT ve LLM anahtarları) git'e girmeyen bu dosyada durur.
+// Bilgisayara özel ayarlar (bağlantı dizesi, ileride LLM anahtarı) git'e girmeyen bu dosyada durur.
 // Örnek içerik: appsettings.Local.ornek.json
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+var baglanti = builder.Configuration.GetConnectionString("Varsayilan");
+if (string.IsNullOrWhiteSpace(baglanti))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:Varsayilan boş. api klasöründe appsettings.Local.ornek.json dosyasını " +
+        "appsettings.Local.json adıyla kopyala.");
+}
 
-// Scaffold'dan sonra eklenecek: AppDbContext kaydı (UseSqlServer), JWT doğrulama, CORS,
-// Swagger arayüzü ve hız sınırı. Scaffold projenin derlenmesini beklediği için
-// AppDbContext'e şimdiden başvurulmuyor.
+var jwtAyarlari = builder.Configuration.GetSection(JwtAyarlari.Bolum).Get<JwtAyarlari>() ?? new JwtAyarlari();
+jwtAyarlari.Dogrula(builder.Environment.IsDevelopment());
+
+builder.Services.AddSingleton(jwtAyarlari);
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti));
+builder.Services.AddScoped<TokenService>();
+
+builder.Services.AddControllers();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtAyarlari.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAyarlari.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAyarlari.Anahtar)),
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization();
+
+// Kayıt ve giriş uçları için istek sınırı (aynı IP'den dakikada 10). Aşılırsa 429 döner.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(HizSiniri.Kimlik, baglam => RateLimitPartition.GetFixedWindowLimiter(
+        baglam.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "DiyetBütçem API", Version = "v1" });
+    c.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Giriş yanıtındaki accessToken değerini yapıştır (başına Bearer yazma)."
+    });
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("bearer", document)] = []
+    });
+});
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    // Swagger yalnızca geliştirmede açık: http://localhost:5000/swagger
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+else
+{
+    // Geliştirmede emülatör http://10.0.2.2:5000 ile bağlanır; sunucuda her şey HTTPS.
+    app.UseHttpsRedirection();
 }
 
+// Mobil uygulama tarayıcı olmadığı için CORS gerekmiyor.
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

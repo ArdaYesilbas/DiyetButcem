@@ -11,8 +11,22 @@ Uygulama diyetisyenin yerine geçmez. Alerji kesin yasaktır, "sevmiyorum" esnek
 
 ## Durum
 
-Geliştirme sürüyor. Depoda veritabanı şeması, temel veriler ve .NET 10 API'nin iskeleti (`GET api/durum`) var.
-Sıradaki adımlar: scaffold ile modeller, kayıt ve giriş uçları, Flutter uygulaması.
+Geliştirme sürüyor. Kayıt, giriş, oturum yenileme ve çıkış hazır: API uçları ve Flutter'da açılış, giriş, kayıt ve
+ana ekran. Sıradaki adımlar: profil (bütçe, alerjiler, sevilmeyenler), besin veritabanı ve API'nin sunucuya yayını.
+
+## API uçları
+
+| Yöntem | Adres | Ne yapar |
+| --- | --- | --- |
+| POST | `/api/auth/kayit` | Yeni üye kaydı; 201 ve token'lar döner, aynı e-posta 409 |
+| POST | `/api/auth/login` | E-posta ve şifreyle giriş; 200 ve token'lar, hatalı bilgi 401 |
+| POST | `/api/auth/yenile` | Refresh token ile yeni token çifti; kullanılan refresh token iptal edilir |
+| POST | `/api/auth/cikis` | Refresh token'ı iptal eder |
+| GET | `/api/auth/me` | Token'ın sahibi olan kullanıcı (JWT gerekli) |
+| GET | `/api/durum` | API ayakta mı |
+
+Kayıt ve giriş aynı IP'den dakikada 10 istekle sınırlı. Geliştirmede bütün uçlar `http://localhost:5000/swagger`
+adresinden denenebilir.
 
 ## Nasıl çalışır
 
@@ -43,7 +57,7 @@ Veritabanını SSMS'te kurmak, API'yi çalıştırmak ve scaffold ile modelleri 
 
 ## Gizli bilgiler
 
-Bağlantı dizesi, JWT anahtarı ve LLM anahtarı bu depoya girmez. Yerelde `api/appsettings.Local.json`, sunucuda `api/appsettings.Production.json` dosyasında durur; ikisi de `.gitignore` içindedir. Android imza anahtarı (`.jks`) ve `key.properties` da depoya girmez.
+Bağlantı dizesi, sunucunun JWT anahtarı ve LLM anahtarı bu depoya girmez. Yerelde `api/appsettings.Local.json`, sunucuda `api/appsettings.Production.json` dosyasında durur; ikisi de `.gitignore` içindedir. `api/appsettings.Development.json`'daki JWT anahtarı yalnızca bilgisayarda geliştirme içindir; API sunucuda bu anahtarla başlamayı reddeder. Android imza anahtarı (`.jks`) ve `key.properties` da depoya girmez.
 
 ## Kaynaklar
 

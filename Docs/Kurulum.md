@@ -1,7 +1,7 @@
 # Kurulum: veritabanı, API, scaffold ve Flutter projesi
 
 Bu rehber projeyi bilgisayarına alıp veritabanını kurmayı, API'yi çalıştırmayı, scaffold ile C# sınıflarını
-üretmeyi ve Flutter projesini oluşturmayı adım adım anlatır.
+üretmeyi, Flutter projesini oluşturmayı ve kayıt/giriş akışını denemeyi (7. bölüm) adım adım anlatır.
 
 ## Gerekenler
 
@@ -31,8 +31,8 @@ GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
 ## 3. API'yi bir kez çalıştır
 
 1. `api\appsettings.Local.ornek.json` dosyasını aynı klasöre `appsettings.Local.json` adıyla kopyala.
-   İçindeki `Server=.` kısmını SSMS'teki server adınla değiştir. JSON'da ters eğik çizgi iki kez yazılır:
-   `Server=.\\SQLEXPRESS`. Bu dosya git'e girmez.
+   Örnekte `Server=(localdb)\\MSSQLLocalDB` yazar; SSMS'e başka bir server adıyla bağlanıyorsan onu yaz.
+   JSON'da ters eğik çizgi iki kez yazılır: `Server=.\\SQLEXPRESS`. Bu dosya git'e girmez.
 2. Terminal aç (Android Studio'da alttaki **Terminal** sekmesi ya da PowerShell):
 
    ```
@@ -105,3 +105,71 @@ Mesaj kutusuna `Docs/SonrakiCommitMesaji.txt` dosyasının içeriğini yapışt�
 yapıştır, **Commit to main**, sonra **Push origin**.
 
 `appsettings.Local.json` listede görünmemeli (git'e girmez). Görünürse işaretleme.
+
+## 7. Kayıt ve girişi dene
+
+Önce Android Studio'da **Git > Pull** ile son kodu al.
+
+### API
+
+1. `appsettings.Local.json` olduğu gibi kalır; içinde yalnızca bağlantı dizesi olması yeterli. Geliştirme için JWT
+   anahtarı `appsettings.Development.json`'da hazır. O anahtar yalnızca bilgisayarında çalışır, API sunucuda onunla
+   başlamayı reddeder.
+2. `api` klasöründe terminalde (yeni paketler geldiği için `dotnet restore` bu sefer bir kez gerekli):
+
+   ```
+   dotnet restore
+   dotnet run
+   ```
+
+   `Now listening on: http://0.0.0.0:5000` yazmalı. Windows Güvenlik Duvarı izin isterse **Özel ağlar** için izin ver.
+3. Tarayıcıda `http://localhost:5000/swagger` adresini aç. Her uçta **Try it out**, sonra **Execute**:
+   - `POST /api/auth/kayit`: gövdeye ad soyad, e-posta ve en az 8 karakterlik şifre yaz. Sonuç **201** olmalı;
+     yanıtta `accessToken` ve `refreshToken` görünür. Aynı e-postayla bir daha denersen **409**.
+   - `POST /api/auth/login`: doğru şifreyle **200**, yanlış şifreyle **401**.
+   - Sayfanın sağ üstündeki **Authorize** butonuna bas, `accessToken` değerini yapıştır (başına `Bearer` yazma),
+     **Authorize**, **Close**. Sonra `GET /api/auth/me`: **200** ve kullanıcı bilgilerin.
+4. SSMS'te `SELECT * FROM dbo.Kullanici;` ve `SELECT * FROM dbo.RefreshToken;` çalıştır. Şifre düz metin olarak
+   değil, `SifreSalt` ve `SifreHash` sütunlarında ikili veri olarak durur; refresh token'ın kendisi değil SHA-256 özeti
+   saklanır.
+5. API'yi kapatma, uygulama ona bağlanacak.
+
+### Uygulama
+
+1. Android Studio'da yeni bir terminal sekmesi aç (Terminal penceresindeki **+**):
+
+   ```
+   cd mobil
+   flutter pub get
+   ```
+
+2. Emülatörü başlat (**Device Manager**, telefonun yanındaki ▶), sonra üstteki yeşil ▶ ile `main.dart`'ı çalıştır
+   (ya da terminalde `flutter run`).
+3. Giriş ekranında **Hesabın yok mu? Kayıt ol**, formu doldur, **Kayıt ol**. Ana ekran açılmalı ve
+   "Merhaba ..." yazmalı.
+4. Uygulamayı kapatıp yeniden aç: doğrudan ana ekran gelmeli (oturum telefonda şifreli saklandı).
+5. **Profil** sekmesinde **Çıkış yap**. Giriş ekranında önce yanlış şifre dene ("E-posta ya da şifre hatalı."),
+   sonra doğru şifreyle gir.
+6. API terminalinde Ctrl+C ile API'yi durdur, uygulamada giriş yapmayı dene: "Sunucuya ulaşılamadı..." çıkmalı.
+7. `mobil` klasöründe `flutter test` yaz: sonunda `All tests passed!` görmelisin.
+
+Emülatörde önceki sayaç uygulaması (adı `diyetbutcem`) duruyorsa silebilirsin. Uygulamanın kimliği
+`com.diyetbutcem.app` oldu; eskisiyle ayrı uygulama olarak görünür.
+
+### Sık hatalar
+
+| Ne oldu | Neden | Çözüm |
+| --- | --- | --- |
+| Uygulamada "Sunucuya ulaşılamadı" | API çalışmıyor ya da gerçek telefonda deniyorsun | API terminalinde `Now listening` yazıyor mu bak; `10.0.2.2` yalnızca emülatörde çalışır |
+| API açılırken `ConnectionStrings:Varsayilan boş` | `appsettings.Local.json` yok | 3. bölüm 1. adım |
+| API açılırken `Jwt:Anahtar en az 32 karakter olmalı` | API Development ortamında başlamadı | `api` klasöründe `dotnet run` ile başlat |
+| Kayıtta `Yetki tablosunda 'Uye' satırı yok` | `02_temel_veri.sql` çalışmamış | 2. bölüm 4. adım |
+| "Çok fazla deneme yaptın" (429) | Bir dakikada 10'dan fazla kayıt ya da giriş | Bir dakika bekle; şifre deneme saldırılarına karşı sınır |
+| `flutter pub get` uzun sürüyor | İnternet yavaş | Bekle; "Waiting for another flutter command" yazarsa Android Studio'yu kapatıp yeniden dene |
+| Derlemede `minSdkVersion` hatası | Eski Gradle önbelleği | `flutter clean`, sonra `flutter pub get` ve tekrar çalıştır |
+
+### Denedikten sonra gönder
+
+`flutter pub get`, `mobil/pubspec.lock` dosyasına yeni paketlerin tam sürümlerini yazar. Yukarıdakilerin hepsi
+çalıştıysa bu dosyayı gönder: **Git > Commit...**, yalnızca `mobil/pubspec.lock`'u işaretle, mesajı
+`Docs/SonrakiCommitMesaji.txt`'den yapıştır, **Commit and Push...**. Bir adım hata verdiyse gönderme, hatayı Claude'a yaz.
