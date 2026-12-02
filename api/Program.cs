@@ -11,23 +11,35 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Bilgisayara özel ayarlar (bağlantı dizesi, ileride LLM anahtarı) git'e girmeyen bu dosyada durur.
-// Örnek içerik: appsettings.Local.ornek.json
-builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+// Ayarların kaynağı:
+// - Bilgisayarda (Development): appsettings.Local.json. Git'e girmez, örneği appsettings.Local.ornek.json.
+// - Sunucuda (Production): appsettings.Production.json. Git'e girmez, örneği appsettings.Production.ornek.json.
+//   ASP.NET Core bu dosyayı ortam adına göre kendisi okur.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+}
 
 var baglanti = builder.Configuration.GetConnectionString("Varsayilan");
 if (string.IsNullOrWhiteSpace(baglanti))
 {
-    throw new InvalidOperationException(
-        "ConnectionStrings:Varsayilan boş. api klasöründe appsettings.Local.ornek.json dosyasını " +
-        "appsettings.Local.json adıyla kopyala.");
+    throw new InvalidOperationException(builder.Environment.IsDevelopment()
+        ? "ConnectionStrings:Varsayilan boş. api klasöründe appsettings.Local.ornek.json dosyasını " +
+          "appsettings.Local.json adıyla kopyala."
+        : "ConnectionStrings:Varsayilan boş. Sunucuda API klasöründeki appsettings.Production.json dosyasını " +
+          "kontrol et (örneği appsettings.Production.ornek.json).");
 }
 
 var jwtAyarlari = builder.Configuration.GetSection(JwtAyarlari.Bolum).Get<JwtAyarlari>() ?? new JwtAyarlari();
 jwtAyarlari.Dogrula(builder.Environment.IsDevelopment());
 
 builder.Services.AddSingleton(jwtAyarlari);
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti));
+builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti, sql => sql
+    // EF Core'un ürettiği SQL, SQL Server 2019 seviyesinde (150) kalsın: hem sunucudaki SQL Server 2022
+    // hem bilgisayardaki LocalDB bunu destekler.
+    .UseCompatibilityLevel(150)
+    // Sunucuda veritabanı ayrı bir makinede; kısa ağ kopmalarında işlem en fazla 3 kez yeniden denenir.
+    .EnableRetryOnFailure(3)));
 builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddControllers();

@@ -32,6 +32,9 @@ api/obj/
 api/publish/
 *.user
 
+# Sunucuya yüklenecek yayın paketi (dotnet publish çıktısı ve zip'i)
+yayin/
+
 # Gizli ayarlar (bağlantı dizesi, JWT anahtarı, LLM anahtarı): git'e girmez
 api/appsettings.Local.json
 api/appsettings.Production.json

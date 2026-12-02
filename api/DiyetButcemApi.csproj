@@ -21,4 +21,11 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Yayın paketine (dotnet publish) girmeyecek ayar dosyaları: bilgisayara özel ayarlar, geliştirme
+         ayarları ve örnekler. Sunucunun ayarları sunucuda appsettings.Production.json olarak durur. -->
+    <Content Update="appsettings.Local.json;appsettings.Development.json;appsettings.*.ornek.json"
+             CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
