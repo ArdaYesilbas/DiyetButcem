@@ -1,11 +1,5 @@
-pubspec.lock: http ve flutter_secure_storage paketleri eklendi
+Şu an Arda'nın göndermesi gereken bir commit yok.
 
-Neden: Kayıt ve giriş ekranları API'ye http paketiyle bağlanıyor, token'ları flutter_secure_storage ile
-telefonun şifreli deposunda saklıyor. Paketlerin tam sürümleri flutter pub get ile Arda'nın bilgisayarında
-pubspec.lock'a yazıldı; uygulama her yerde aynı sürümlerle derlensin diye dosya depoya giriyor.
-
-Ne değişti:
-- mobil/pubspec.lock: http, flutter_secure_storage ve bağımlılıkları eklendi.
-
-Nasıl denendi: flutter pub get hatasız bitti. Emülatörde kayıt, giriş, uygulama yeniden açılınca oturumun
-hatırlanması, çıkış, yanlış şifre ve API kapalıyken hata mesajı denendi; flutter test geçti.
+Arda'nın bilgisayarında üretilen dosyaları (pubspec.lock, scaffold çıktısı) artık Claude, izin verilen proje
+klasöründen alıp kendisi commit'liyor (Docs/CalismaDuzeni.md). Klasör izni olmadığı bir durumda Claude bu dosyaya
+hazır bir commit mesajı yazar.

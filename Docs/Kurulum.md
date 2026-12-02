@@ -168,8 +168,8 @@ Emülatörde önceki sayaç uygulaması (adı `diyetbutcem`) duruyorsa silebilir
 | `flutter pub get` uzun sürüyor | İnternet yavaş | Bekle; "Waiting for another flutter command" yazarsa Android Studio'yu kapatıp yeniden dene |
 | Derlemede `minSdkVersion` hatası | Eski Gradle önbelleği | `flutter clean`, sonra `flutter pub get` ve tekrar çalıştır |
 
-### Denedikten sonra gönder
+### pubspec.lock
 
-`flutter pub get`, `mobil/pubspec.lock` dosyasına yeni paketlerin tam sürümlerini yazar. Yukarıdakilerin hepsi
-çalıştıysa bu dosyayı gönder: **Git > Commit...**, yalnızca `mobil/pubspec.lock`'u işaretle, mesajı
-`Docs/SonrakiCommitMesaji.txt`'den yapıştır, **Commit and Push...**. Bir adım hata verdiyse gönderme, hatayı Claude'a yaz.
+`flutter pub get`, `mobil/pubspec.lock` dosyasına yeni paketlerin tam sürümlerini yazar. Bu dosyayı Claude, izin
+verilen proje klasöründen alıp commit'ledi (3 Aralık 2026). Bir sonraki Pull'dan önce bilgisayardaki aynı dosyanın
+yerel değişikliğini geri al: `git checkout -- mobil/pubspec.lock` (ayrıntı: `Docs/CalismaDuzeni.md`).
