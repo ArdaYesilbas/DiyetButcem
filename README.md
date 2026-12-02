@@ -12,7 +12,8 @@ Uygulama diyetisyenin yerine geçmez. Alerji kesin yasaktır, "sevmiyorum" esnek
 ## Durum
 
 Geliştirme sürüyor. Kayıt, giriş, oturum yenileme ve çıkış hazır: API uçları ve Flutter'da açılış, giriş, kayıt ve
-ana ekran. Sıradaki adımlar: profil (bütçe, alerjiler, sevilmeyenler), besin veritabanı ve API'nin sunucuya yayını.
+ana ekran. API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında (Turkticaret, Windows
+Plesk, SQL Server 2022). Sıradaki adımlar: profil (bütçe, alerjiler, sevilmeyenler) ve besin veritabanı.
 
 ## API uçları
 

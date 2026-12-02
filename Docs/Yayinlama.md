@@ -1,7 +1,10 @@
 # Yayın: API'yi sunucuya yükleme
 
-Bu rehber .NET 10 API'yi Turkticaret'teki Windows Plesk hosting'e yüklemeyi anlatır. 1, 2, 3 ve 6. bölümler bir
-kez yapılır. Kod değiştikçe yalnızca 4. ve 8. bölümler tekrarlanır.
+Bu rehber .NET 10 API'yi Turkticaret'teki Windows Plesk hosting'e yüklemeyi anlatır. 1, 2, 3, 5 ve 6. bölümler
+bir kez yapılır. Kod değiştikçe yalnızca 4. ve 8. bölümler tekrarlanır.
+
+**Durum:** API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında. Aşağıdaki adımlar o gün
+gerçekten izlenen adımlardır.
 
 Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kurulum.md`, 7. bölüm).
 
@@ -39,41 +42,66 @@ sunucuda açıktır; güvenliği güçlü şifre sağlar.
 
 **SSMS'te:**
 
-1. **Connect > Database Engine**. **Server name:** `31.186.11.11`.
-2. **Authentication:** **SQL Server Authentication**; **Login** ve **Password**: veritabanı kullanıcın.
-3. **Encryption** "Mandatory" ise **Trust server certificate** kutusunu işaretle, **Connect**. Listede başka
-   müşterilerin veritabanları da görünebilir; yalnızca kendininkini açabilirsin.
-4. `veritabani\01_tablolar.sql` dosyasını aç, üstteki listeden `ard126silbcomtr_diyetbutcem`'i seç, **Execute**.
-   Aynısını `02_temel_veri.sql` için yap.
-5. Kontrol: `SELECT COUNT(*) FROM dbo.Alerjen;` 14 döndürmeli.
+1. **Bağlan** penceresi (Türkçe SSMS): **Sunucu Adı** `31.186.11.11`.
+2. **Kimlik doğrulaması:** **SQL Server Kimlik Doğrulaması**; **Kullanıcı Adı** ve **Parola**: veritabanı kullanıcın.
+3. **Veritabanı Adı:** `ard126silbcomtr_diyetbutcem`. **Şifrele** "Zorunlu" ve **Sunucu Sertifikasına Güven**
+   işaretli. İstersen **Ad** `Turkticaret`, **Renk** kırmızı: bu bağlantının pencereleri kırmızı çubukla açılır,
+   bilgisayardaki veritabanıyla karışmaz. **Bağlan**. Listede başka müşterilerin veritabanları da görünebilir.
+4. Soldaki listede Turkticaret bağlantısını seçip **Dosya > Aç > Dosya** ile `veritabani\01_tablolar.sql`'i aç.
+   Veritabanı kutusunda `ard126silbcomtr_diyetbutcem` yazdığını gör, **Yürüt** (F5). Aynısını `02_temel_veri.sql`
+   için yap. **Hata Listesi**'ndeki "Geçersiz nesne adı" satırları IntelliSense'in eski hafızasıdır; **İletiler**
+   sekmesinde "Komutlar başarıyla tamamlandı" yazıyorsa sorun yoktur (Ctrl+Shift+R hafızayı yeniler).
+5. Kontrol (bilgisayardaki veritabanında da 14 alerjen olduğu için adını da yazdır):
+
+   ```sql
+   SELECT DB_NAME() AS Veritabani,
+          (SELECT COUNT(*) FROM dbo.Yetki) AS Yetki,
+          (SELECT COUNT(*) FROM dbo.BesinGrubu) AS BesinGrubu,
+          (SELECT COUNT(*) FROM dbo.Alerjen) AS Alerjen;
+   ```
+
+   Sonuç: `ard126silbcomtr_diyetbutcem`, 2, 9, 14.
 
 SSMS bağlanamazsa (bazı ağlar 1433 portunu kapatır) telefonun internet paylaşımıyla dene. Plesk'te
 **Veritabanları** sayfasında veritabanının yanında **Webadmin** bağlantısı varsa scriptler tarayıcıdan da çalıştırılabilir.
 
 ## 2. api alt alan adını aç (bir kez)
 
-1. **Web Siteleri ve Alan Adları** sayfasının üstündeki **Alt Alan Adı Ekle** butonuna bas (görünmüyorsa
-   **Alan Adı Ekle**'nin yanındaki menüde).
-2. **Alt alan adı:** `api`, ana alan adı `ardayesilbas.com.tr`. **Belge kök dizini** önerildiği gibi
-   `api.ardayesilbas.com.tr` kalsın. **Tamam**.
-3. Ana alan adının (`ardayesilbas.com.tr`) **Barındırma ve DNS** sekmesinde **Her web sitesi için atanmış IIS
-   uygulama havuzu**'na gir ve aç. Her ASP.NET Core uygulaması kendi uygulama havuzunda çalışmalı.
-4. Tarayıcıda `http://api.ardayesilbas.com.tr` adresini aç. Plesk'in varsayılan sayfası görünmeli. "Siteye ulaşılamıyor"
-   çıkarsa alan adı kaydı henüz yayılmamıştır; birkaç saat bekle. Düzelmezse Turkticaret'ten
-   "`api.ardayesilbas.com.tr` için `31.186.11.162` adresine A kaydı" iste.
+Bu pakette Plesk'te "Alt Alan Adı Ekle" butonu yok; alt alan adları Turkticaret'in panelinden açılır (pakette 10
+hak var).
+
+1. Turkticaret **Hesap Yönetimi** → **Hosting İşlemleri** → **Web Hosting Paketleri** → paketin işlemlerinden
+   **Subdomain Ekle**.
+2. **Subdomain:** `api`. **Kök dizin:** `api.ardayesilbas.com.tr`. Bu, ana sitenin `httpdocs` klasöründen ayrı bir
+   klasördür; ana sitede ne olursa olsun API etkilenmez. **+ Subdomain Ekle**.
+3. Alt alan adı Plesk'te ayrı bir site olarak görünür, DNS kaydını da panel kendisi ekler (2 Aralık'ta 15 dakika
+   kadar sürdü). Kontrol için tarayıcıda
+   `https://dns.google/resolve?name=api.ardayesilbas.com.tr&type=A` adresini aç: yanıtta `31.186.11.162` görünmeli.
+   Yurt ağında `nslookup` cevap alamadığı için kontrol tarayıcıdan yapılır.
+4. Önerilir: ana alan adının **Barındırma ve DNS** sekmesinde **Her web sitesi için atanmış IIS uygulama havuzu**'nu
+   aç. API kendi havuzunda çalışır ve tek başına yeniden başlatılabilir.
+
+Turkticaret panelindeki **Domain İşlemleri** altında **DNS Güncelleme**'ye ve **DNSSEC**'e dokunma: alan adının DNS
+sunucularını değiştirir, yanlış bir değer siteyi ve API'yi kapatır. Elle kayıt gerekirse yeri **DNS Pro**'dur.
 
 ## 3. SSL sertifikası (bir kez, API'yi yüklemeden önce)
 
 Let's Encrypt doğrulama için sitenin içinden bir dosya okur. API yüklendikten sonra bütün istekleri API karşıladığı
 için doğrulama takılabilir; bu yüzden sertifikayı önce al.
 
-1. `api.ardayesilbas.com.tr` satırını aç → **Pano** → **SSL/TLS sertifikaları** → Let's Encrypt ile ücretsiz
-   sertifika (buton "Ücretsiz Al" ya da "Yükle" diye geçebilir). E-postanı yaz, onayla.
-2. Aynısını `ardayesilbas.com.tr` için de yap (`www` dahil). Play Store'un istediği gizlilik politikası sayfası orada
-   duracak.
-3. `api.ardayesilbas.com.tr` → **Barındırma ve DNS** → **Barındırma**: "HTTP'den HTTPS'ye kalıcı, SEO uyumlu 301
-   yönlendirme" kutusunu işaretle, kaydet.
-4. `https://api.ardayesilbas.com.tr` kilit simgesiyle açılmalı.
+1. Plesk'te sitenin satırını aç → **Pano** → **Güvenlik** → **SSL/TLS sertifikaları**. Sayfada ücretli sertifikalar
+   da listelenir (PositiveSSL, InstantSSL, ...); onları **satın alma**. Ücretsiz **Let's Encrypt** seçeneğini kullan.
+2. Let's Encrypt penceresi: **Alan adını koru** işaretli, **Joker** işaretsiz, doğrulama yöntemi **HTTP (http-01)**.
+   - `ardayesilbas.com.tr` için **"www" alt alan adı dahil edin** işaretli. Play Store'un istediği gizlilik
+     politikası sayfası ana alan adında duracak.
+   - `api.ardayesilbas.com.tr` için **"www" alt alan adı dahil edin** işaretsiz. `www.api` diye bir adres yok;
+     işaretli kalırsa sertifika alınamaz.
+
+   **Ücretsiz olarak alın**. Sertifika süresi dolmadan kendiliğinden yenilenir.
+3. Sertifika sayfasında "HTTP'den HTTPS'ye yönlendir" anahtarı varsa aç; yoksa **Barındırma ve DNS** →
+   **Barındırma**'da "HTTP'den HTTPS'ye kalıcı, SEO uyumlu 301 yönlendirme" kutusunu işaretle.
+4. Kontrolü telefondan yap: adres kilit simgesiyle açılmalı. Bilgisayardaki tarayıcı sertifikadan önceki "Güvenli
+   değil" durumunu bir süre hatırlayabilir; yeni sekme ya da Ctrl+F5 düzeltir.
 
 ## 4. Yayın paketini hazırla (bilgisayarda, her güncellemede)
 
@@ -86,20 +114,29 @@ cd ..
 Compress-Archive -Path yayin\api\* -DestinationPath yayin\api.zip -Force
 ```
 
-- `yayin` klasörü git'e girmez. Paket 15–20 MB civarıdır (sunucuda .NET 10 kurulu olduğu için .NET'in kendisi
-  pakete girmez).
+- Paket `C:\Users\arday_6u8w9vo\StudioProjects\DiyetButcem\yayin\api.zip` olarak oluşur, yaklaşık 27 MB'tır.
+  Sunucuda .NET 10 kurulu olduğu için .NET'in kendisi pakete girmez. `yayin` klasörü git'e girmez.
+- `Compress-Archive` başarılı olunca hiçbir şey yazmaz. `dir yayin` ile `api.zip`'in oluştuğu görülebilir.
+- `NETSDK1057` bilgi notu bilgisayardaki varsayılan SDK'nın .NET 11 önizlemesi olmasından gelir; paket yine
+  `net10.0` için derlenir, zararsızdır.
 - `appsettings.Local.json`, `appsettings.Development.json` ve örnek dosyalar pakete girmez (`DiyetButcemApi.csproj`).
 - Bilgisayarında `appsettings.Production.json` oluşturma; o dosya yalnızca sunucuda durur.
 
 ## 5. Dosyaları yükle (ilk kez)
 
-1. Plesk → `api.ardayesilbas.com.tr` → **Dosyalar**. Dosya yöneticisinde `api.ardayesilbas.com.tr` klasörüne gir.
-2. İçinde Plesk'in koyduğu varsayılan dosyalar varsa (ör. `index.html`, `css`, `img`) işaretleyip sil.
-   `.well-known` klasörü varsa (SSL için) dokunma.
-3. **Karşıya Yükle** (ya da **+**) → `yayin\api.zip`. Yüklemenin bitmesini bekle.
-4. `api.zip`'i işaretle → **Arşivden Çıkar** → "Mevcut dosyaların üzerine yaz" işaretli → **Tamam**.
-5. `DiyetButcemApi.dll`, `web.config` ve `appsettings.json` doğrudan bu klasörde olmalı (bir alt klasörde değil).
-   `api.zip`'i sil.
+1. Plesk → **Web Siteleri ve Alan Adları** → `api.ardayesilbas.com.tr` → **Dosyalar**. Dosya yöneticisinde
+   `api.ardayesilbas.com.tr` klasörüne gir.
+2. Plesk'in koyduğu `index.html` ve `web.config`'i işaretleyip **Sil**. Paketteki `web.config` API'yi çalıştırır.
+   `App_Data` ve `.user.ini` Plesk'indir, kalsın. `.well-known` klasörü varsa dokunma.
+3. Mavi **+** → **Dosya Yükle**. Dosya seçme penceresinin **Dosya adı** kutusuna tam yolu yaz:
+   `C:\Users\arday_6u8w9vo\StudioProjects\DiyetButcem\yayin\api.zip`. Kısa yol (`StudioProjects\...`) bulunamaz.
+   Başka yol: terminalde `explorer yayin` ile klasörü açıp zip'i dosya yöneticisinin üstüne sürükle.
+4. `api.zip`'i işaretle → **Arşiv** → **Dosyaları Çıkartın**. Hedef `/api.ardayesilbas.com.tr`, **Varolan dosyaları
+   değiştirin** işaretli → **Tamam**.
+5. `DiyetButcemApi.dll`, `web.config` ve `appsettings.json` doğrudan bu klasörde olmalı (bir alt klasörde değil);
+   yanlarında `runtimes` ve dil klasörleri de olur. `api.zip`'i sil.
+6. Ayar dosyası (6. bölüm) oluşturulmadan API adresini açma. Açılırsa API hata verip öyle kalır; o durumda 6. bölümün
+   4. adımıyla yeniden başlatılır.
 
 Dosya yöneticisinde arşivden çıkarma yoksa: Plesk → **Bağlantı Bilgisi**'ndeki FTP bilgileriyle FileZilla'dan bağlan
 ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne sürükle.
@@ -115,11 +152,14 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
    Çıkan 64 karakterlik metni kopyala. Geliştirme anahtarı (`GELISTIRME-` ile başlayan) sunucuda reddedilir.
 2. Dosya yöneticisinde `api.ardayesilbas.com.tr` klasöründeyken **+** → **Dosya Oluştur** → ad:
    `appsettings.Production.json`.
-3. Dosyayı düzenlemek için aç, `api\appsettings.Production.ornek.json` dosyasının içeriğini yapıştır.
-   `VERITABANI_KULLANICI_ADI`, `VERITABANI_SIFRESI` ve `BURAYA_YENI_RASTGELE_ANAHTAR` yerine kendi değerlerini yaz,
-   **Kaydet**. Şifrede `\` varsa JSON'da `\\` olarak yazılır.
-4. API'yi yeniden başlat: **Barındırma ve DNS** → **Her web sitesi için atanmış IIS uygulama havuzu** sayfasında
-   **Geri Dönüştür** (Recycle). Bu buton yoksa `web.config` dosyasının sonuna boş bir satır ekleyip kaydet.
+3. Dosyanın adına tıkla, **Kod Düzenleyicisi** açılır. Dosya boş olduğu için düzenleme alanı sekme adının hemen
+   altındaki ince satırdır; oraya tıklayıp `api\appsettings.Production.ornek.json` dosyasının içeriğini yapıştır.
+   (Olmazsa dosyanın **≡** menüsünden **Metin düzenleyicide düzenle**.) `VERITABANI_KULLANICI_ADI`,
+   `VERITABANI_SIFRESI` ve `BURAYA_YENI_RASTGELE_ANAHTAR` yerine kendi değerlerini yaz, **Kaydet**. Şifrede `\`
+   varsa JSON'da `\\` olarak yazılır. Bu dosyanın ekran görüntüsü paylaşılmaz.
+4. API adresi bu dosyadan önce hiç açılmadıysa yeniden başlatmaya gerek yok. Açıldıysa: **Barındırma ve DNS** →
+   **Her web sitesi için atanmış IIS uygulama havuzu** sayfasında **Geri Dönüştür** (Recycle); bu buton yoksa
+   `web.config` dosyasının sonuna boş bir satır ekleyip kaydet.
 5. Kullanıcı adını, şifreyi ve JWT anahtarını bilgisayarındaki güvenli notta da sakla. Bu dosya depoda yok, git'e
    girmez.
 
@@ -132,9 +172,19 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
    Invoke-RestMethod -Method Post -Uri https://api.ardayesilbas.com.tr/api/auth/kayit -ContentType "application/json" -Body '{"adSoyad":"Sunucu Deneme","email":"sunucu@ornek.com","sifre":"Deneme123"}'
    ```
 
-   Yanıtta `accessToken` ve `refreshToken` olmalı.
-3. SSMS'te sunucudaki veritabanında `SELECT * FROM dbo.Kullanici;`: yeni kullanıcı görünmeli.
-4. Uygulamayı sunucuya bağla: `mobil` klasöründe
+   Yanıtta `accessToken` ve `refreshToken` olmalı. "SSL/TLS güvenli kanalı oluşturulamadı" hatası çıkarsa önce
+   `[Net.ServicePointManager]::SecurityProtocol = 'Tls12'` yaz.
+3. Yanlış şifreyle giriş; hata mesajının sunucudan JSON olarak geldiğini gösterir:
+
+   ```
+   try { Invoke-RestMethod -Method Post -Uri https://api.ardayesilbas.com.tr/api/auth/login -ContentType "application/json" -Body '{"email":"sunucu@ornek.com","sifre":"YanlisSifre1"}' } catch { $_.ErrorDetails.Message }
+   ```
+
+   Çıktı `{"mesaj":"E-posta ya da şifre hatalı."}` olmalı. HTML bir hata sayfası çıkarsa IIS'in hata sayfaları
+   API'nin mesajını eziyor demektir; `web.config`'e `httpErrors existingResponse="PassThrough"` eklenir.
+4. SSMS'te sunucudaki veritabanında `SELECT AdSoyad, Email, OlusturmaTarihi FROM dbo.Kullanici;`: yeni kullanıcı
+   görünmeli.
+5. Uygulamayı sunucuya bağla: `mobil` klasöründe
 
    ```
    flutter run --dart-define=API_TABAN=https://api.ardayesilbas.com.tr
@@ -148,7 +198,7 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
 2. Veritabanında yeni tablo ya da sütun varsa önce o SQL scriptini SSMS'te sunucudaki veritabanında çalıştır.
 3. Dosya yöneticisinde `api.ardayesilbas.com.tr` klasöründe **Dosya Oluştur** → `app_offline.htm`, içine
    `Bakım yapılıyor, birazdan döneceğiz.` yaz, kaydet. API durur ve dosyalarını serbest bırakır.
-4. `api.zip`'i yükle, **Arşivden Çıkar** (üzerine yaz), zip'i sil.
+4. `api.zip`'i yükle, **Arşiv** → **Dosyaları Çıkartın** (Varolan dosyaları değiştirin), zip'i sil.
 5. `app_offline.htm`'yi sil; API yeni sürümle açılır. `appsettings.Production.json` pakette olmadığı için yerinde kalır.
 
 ## Sık hatalar
@@ -156,7 +206,7 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
 | Ne oldu | Neden | Çözüm |
 | --- | --- | --- |
 | HTTP 500.30, "ASP.NET Core app failed to start" | `appsettings.Production.json` yok ya da hatalı, veritabanına bağlanılamıyor | Aşağıdaki "Hata günlüğü"nü aç, ilk hatayı oku |
-| HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 3. adım: atanmış uygulama havuzunu aç |
+| HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 4. adım: atanmış uygulama havuzunu aç |
 | HTTP 500.19 | `web.config` okunamadı | `web.config` bozulduysa paketi yeniden yükle; sürerse Turkticaret'e sor |
 | `/api/durum` 404 veriyor | Dosyalar bir alt klasörde kaldı | `DiyetButcemApi.dll` ve `web.config` doğrudan belge kök dizininde olmalı |
 | Uygulamada "Sunucuya ulaşılamadı" | Adres yanlış ya da SSL yok | Tarayıcıda `https://api.ardayesilbas.com.tr/api/durum` adresini aç |
