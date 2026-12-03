@@ -1,6 +1,6 @@
 // [SMTP GÖNDERİCİ] E-postayı hostingdeki posta kutusu üzerinden SMTP ile gönderir (MailKit).
 // Microsoft, yeni projelerde System.Net.Mail.SmtpClient yerine MailKit'i öneriyor; MailKit hem 587 (STARTTLS)
-// hem 465 (SSL) portunu destekler.
+// hem 465 (SSL) portunu destekler. Turkticaret: smtp.turkticaret.net, 465, SSL.
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -27,8 +27,10 @@ public class SmtpEpostaGonderici(EpostaAyarlari ayarlar) : IEpostaGonderici
         using var sure = new CancellationTokenSource(ToplamSure);
         using var istemci = new SmtpClient();
 
-        // Auto: 465'te baştan SSL, diğer portlarda STARTTLS. Sunucunun sertifikası doğrulanır.
-        await istemci.ConnectAsync(ayarlar.Sunucu, ayarlar.Port, SecureSocketOptions.Auto, sure.Token);
+        // 465'te bağlantı baştan SSL'dir, diğer portlarda STARTTLS zorunludur. Şifreleme kurulamazsa bağlantı kesilir;
+        // şifre hiçbir zaman açık metin gitmez. Sunucunun sertifikası doğrulanır.
+        var guvenlik = ayarlar.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+        await istemci.ConnectAsync(ayarlar.Sunucu, ayarlar.Port, guvenlik, sure.Token);
         await istemci.AuthenticateAsync(ayarlar.KullaniciAdi, ayarlar.Sifre, sure.Token);
         await istemci.SendAsync(eposta, sure.Token);
 

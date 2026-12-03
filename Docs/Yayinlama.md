@@ -20,7 +20,8 @@ Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kur
 | Veritabanı sunucusu | `31.186.11.11` (SQL Server 2022) |
 | Veritabanı | `ard126silbcomtr_diyetbutcem` (pakette 50 MB) |
 | .NET | Sunucuda .NET 10 Hosting Bundle kurulu (Turkticaret desteğinin yanıtı, 2 Aralık 2026) |
-| E-posta | Kodları `noreply@ardayesilbas.com.tr` gönderir. Pakette 100 e-posta hesabı açılabilir, hesap başına 250 MB |
+| E-posta | Kodları `noreply@ardayesilbas.com.tr` gönderir (3 Aralık 2026'da açıldı). Pakette 100 e-posta hesabı, hesap başına 250 MB. Paket 30 Kasım 2027'de biter; yenilenmezse 7 gün sonra askıya alınır, 30 gün sonra hesaplar silinir |
+| SMTP | `smtp.turkticaret.net`, port 465 (SSL), kullanıcı adı tam e-posta adresi (Turkticaret'in otomatik ayar dosyası `autoconfig.turkticaret.net`'ten) |
 | Gönderim sınırı | Hafta içi 08:00–19:00 10 dakikada 50, diğer saatlerde ve hafta sonu 10 dakikada 25 e-posta; 3 kez aşılırsa gönderen IP 60 dakika engellenir. Toplu e-posta yasak ([sözleşme](https://www.turkticaret.net/kurumsal-e-posta-sozlesmesi) md. 4.1.6–4.1.8, 4.9). API 10 dakikada en fazla 20 gönderir |
 
 Şifreler ve anahtarlar bu dosyaya, depoya ya da sohbetlere yazılmaz; yalnızca bilgisayarındaki güvenli bir notta
@@ -208,10 +209,12 @@ ayarı olmadan açılmaz; önce 1-4. adımlar, sonra yükleme.
 
 1. **Hesabı aç:** Turkticaret panelinde hosting hizmetinin **E-posta İşlemleri** bölümünde (yoksa Plesk'te
    **Posta** → **E-posta Adresi Oluştur**) `noreply@ardayesilbas.com.tr` adresini oluştur. Şifreyi panelin
-   **Oluştur** düğmesiyle üret, bilgisayarındaki güvenli notta sakla. Bu hesap yalnızca gönderir; gelen kutusu boş
-   kalır. Toplu duyuru için kullanılmaz (sözleşme md. 4.9).
-2. **SMTP bilgilerini bul:** aynı yerdeki e-posta istemci (Outlook/Thunderbird) ayarlarında **giden sunucu (SMTP)**
-   adı ve **port** yazar. 587 (STARTTLS) ya da 465 (SSL) ikisi de olur.
+   **Oluştur** düğmesiyle üret, bilgisayarındaki güvenli notta sakla (şifrede `"` ya da `\` varsa yeniden üret).
+   Bu hesap yalnızca gönderir; gelen kutusu boş kalır. Toplu duyuru için kullanılmaz (sözleşme md. 4.9).
+   Panelin "gerekli DNS kayıtları" uyarısındaki beş kayıt (SPF, MX, autodiscover, autoconfig, SRV) alan adında
+   zaten var; DNS'e bir şey eklemek gerekmez.
+2. **SMTP bilgileri:** Turkticaret'in giden sunucusu `smtp.turkticaret.net`, port `465` (SSL); kullanıcı adı tam
+   adrestir. Bunlar örnek dosyada hazır, değiştirmek gerekmez.
 3. **Sunucunun ayar dosyasına ekle:** dosya yöneticisinde `appsettings.Production.json`'u Kod Düzenleyicisi ile aç.
    `Jwt` bölümünün kapanan `}` işaretinden sonra virgül koyup `Eposta` bölümünü ekle. Dosyanın son hâli şöyle
    görünmeli (değerler kendi bilgilerin):
@@ -221,8 +224,8 @@ ayarı olmadan açılmaz; önce 1-4. adımlar, sonra yükleme.
      "ConnectionStrings": { "Varsayilan": "..." },
      "Jwt": { "Anahtar": "..." },
      "Eposta": {
-       "Sunucu": "SMTP_SUNUCU_ADI",
-       "Port": 587,
+       "Sunucu": "smtp.turkticaret.net",
+       "Port": 465,
        "KullaniciAdi": "noreply@ardayesilbas.com.tr",
        "Sifre": "E_POSTA_HESABININ_SIFRESI"
      }
@@ -252,7 +255,7 @@ ayarı olmadan açılmaz; önce 1-4. adımlar, sonra yükleme.
 | Let's Encrypt alınamıyor | Alan adı kaydı henüz yayılmadı ya da API zaten yüklü | Birkaç saat sonra dene; API yüklüyse `web.config`'i geçici olarak `web.config.bak` yap, sertifikayı al, adını geri değiştir |
 | PUT/DELETE isteklerinde 405 | Sunucudaki WebDAV modülü | 3 Aralık 2026'da denendi: bu sunucuda PUT ve DELETE API'ye ulaşıyor (yanıtta `Allow: GET` vardı, WebDAV araya girmiyor). Yine de olursa `web.config`'e WebDAV'ı kaldıran satırlar eklenir (Claude'a yaz) |
 | 500.30 ve günlükte `Eposta:Sunucu boş` | `appsettings.Production.json`'da `Eposta` bölümü yok | 9. bölüm 3. adım |
-| Kod e-postası gelmiyor, uygulamada "Şu an e-posta gönderemiyoruz" | SMTP sunucu adı, port ya da şifre yanlış | Hata günlüğünde `Kod e-postası gönderilemedi` satırının altındaki hataya bak: `Authentication` geçiyorsa şifre ya da kullanıcı adı (tam adres olmalı); `certificate`/`SSL` geçiyorsa panelde yazan SMTP sunucu adını kullan; zaman aşımıysa port 465'i dene |
+| Kod e-postası gelmiyor, uygulamada "Şu an e-posta gönderemiyoruz" | SMTP sunucu adı, port ya da şifre yanlış | Hata günlüğünde `Kod e-postası gönderilemedi` satırının altındaki hataya bak: `Authentication` geçiyorsa şifre ya da kullanıcı adı (tam adres olmalı; panelde **Düzenle → Şifre**'den yeni şifre verilebilir); `certificate`/`SSL` ya da zaman aşımı geçiyorsa sunucu `smtp.turkticaret.net`, port `465` mi bak |
 | "Şu an çok fazla kod isteniyor" | 10 dakikada 20 e-posta sınırı doldu | Birkaç dakika bekle. Sınırı 25'in üstüne çıkarma: Turkticaret IP'yi 60 dakika engeller |
 | Kod e-postası spam klasörüne düşüyor | Yeni adres, alıcının e-posta sağlayıcısı henüz tanımıyor | "Spam değil" olarak işaretle; alan adının SPF kaydı Turkticaret'e izin veriyor. Sürerse Turkticaret'e DKIM'i sor |
 

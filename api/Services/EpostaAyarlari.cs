@@ -7,11 +7,11 @@ public class EpostaAyarlari
 {
     public const string Bolum = "Eposta";
 
-    /// <summary>Giden posta (SMTP) sunucusunun adı. Hosting panelindeki e-posta istemci ayarlarında yazar.</summary>
+    /// <summary>Giden posta (SMTP) sunucusunun adı. Turkticaret'te smtp.turkticaret.net.</summary>
     public string Sunucu { get; set; } = "";
 
-    /// <summary>587 (STARTTLS) ya da 465 (SSL). İkisi de şifreli bağlantıdır.</summary>
-    public int Port { get; set; } = 587;
+    /// <summary>465 (SSL, Turkticaret'in portu) ya da 587 (STARTTLS). İkisi de şifreli bağlantıdır.</summary>
+    public int Port { get; set; } = 465;
 
     /// <summary>Posta kutusunun tam adresi, ör. noreply@ardayesilbas.com.tr.</summary>
     public string KullaniciAdi { get; set; } = "";
