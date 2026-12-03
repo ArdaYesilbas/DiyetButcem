@@ -4,7 +4,7 @@ Bu rehber .NET 10 API'yi Turkticaret'teki Windows Plesk hosting'e yüklemeyi anl
 bir kez yapılır. Kod değiştikçe yalnızca 4. ve 8. bölümler tekrarlanır.
 
 **Durum:** API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında. Aşağıdaki adımlar o gün
-gerçekten izlenen adımlardır.
+gerçekten izlenen adımlardır. 4 Aralık 2026'da e-posta doğrulama, şifremi unuttum ve profil sürümü yüklendi (9. bölüm).
 
 Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kurulum.md`, 7. bölüm).
 
@@ -253,6 +253,7 @@ ayarı olmadan açılmaz; önce 1-4. adımlar, sonra yükleme.
 | SSMS: "A network-related or instance-specific error" | Ağ 1433 portunu kapatıyor | Telefonun internet paylaşımıyla dene ya da Webadmin'i kullan |
 | SSMS: "Login failed for user" | Kullanıcı adı ya da şifre yanlış | Plesk → Veritabanları → kullanıcı → şifreyi değiştir; `appsettings.Production.json`'u da güncelle |
 | Let's Encrypt alınamıyor | Alan adı kaydı henüz yayılmadı ya da API zaten yüklü | Birkaç saat sonra dene; API yüklüyse `web.config`'i geçici olarak `web.config.bak` yap, sertifikayı al, adını geri değiştir |
+| Plesk'te yüklemede "No upload response" | Plesk 30 dakika işlem yapılmayınca oturumu kapatır; yükleme kapanmış oturumla başlarsa yarıda kesilir (4 Aralık 2026'da yaşandı) | Sayfayı yenile, istenirse tekrar giriş yap ve yüklemeyi hemen başlat. Dosyayı seçememe gibi bir sorunda **+ → URL ile dosya içe aktar** ile Plesk dosyayı bir adresten kendisi de indirebilir |
 | PUT/DELETE isteklerinde 405 | Sunucudaki WebDAV modülü | 3 Aralık 2026'da denendi: bu sunucuda PUT ve DELETE API'ye ulaşıyor (yanıtta `Allow: GET` vardı, WebDAV araya girmiyor). Yine de olursa `web.config`'e WebDAV'ı kaldıran satırlar eklenir (Claude'a yaz) |
 | 500.30 ve günlükte `Eposta:Sunucu boş` | `appsettings.Production.json`'da `Eposta` bölümü yok | 9. bölüm 3. adım |
 | Kod e-postası gelmiyor, uygulamada "Şu an e-posta gönderemiyoruz" | SMTP sunucu adı, port ya da şifre yanlış | Hata günlüğünde `Kod e-postası gönderilemedi` satırının altındaki hataya bak: `Authentication` geçiyorsa şifre ya da kullanıcı adı (tam adres olmalı; panelde **Düzenle → Şifre**'den yeni şifre verilebilir); `certificate`/`SSL` ya da zaman aşımı geçiyorsa sunucu `smtp.turkticaret.net`, port `465` mi bak |
