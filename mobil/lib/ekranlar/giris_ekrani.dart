@@ -4,6 +4,7 @@ import 'package:diyetbutcem/ekranlar/kayit_ekrani.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/bekleme_sayaci.dart';
 import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:flutter/material.dart';
@@ -26,14 +27,26 @@ class _GirisEkraniState extends State<GirisEkrani> {
   String _hataMesaji = '';
   bool _sifreGizli = true;
 
+  // Çok fazla denemeden sonraki geri sayım. Bitince hata kutusu kalkar, buton yeniden açılır.
+  late final BeklemeSayaci _bekleme = BeklemeSayaci(_beklemeDegisti);
+
+  void _beklemeDegisti() {
+    if (!mounted) return;
+    setState(() {
+      if (!_bekleme.bekliyor && _hal == EkranHali.hata) _hal = EkranHali.hazir;
+    });
+  }
+
   @override
   void dispose() {
+    _bekleme.kapat();
     _eposta.dispose();
     _sifre.dispose();
     super.dispose();
   }
 
   Future<void> _girisYap() async {
+    if (_bekleme.bekliyor) return;
     if (!_formAnahtari.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     setState(() => _hal = EkranHali.yukleniyor);
@@ -47,10 +60,17 @@ class _GirisEkraniState extends State<GirisEkrani> {
       // Geri tuşuyla giriş ekranına dönülmesin diye önceki ekranlar kaldırılır.
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => AnaEkran(kullanici: kullanici)),
+        MaterialPageRoute(
+          builder: (_) => AnaEkran(
+            kullanici: kullanici,
+            karsilamaMesaji: 'Tekrar hoş geldin, ${kullanici.ad}!',
+          ),
+        ),
         (_) => false,
       );
     } on ApiHatasi catch (hata) {
+      final bekle = hata.bekleSaniye;
+      if (bekle != null) _bekleme.baslat(bekle);
       _hataGoster(hata.mesaj);
     } catch (_) {
       _hataGoster('Beklenmeyen bir hata oluştu. Tekrar dene.');
@@ -75,6 +95,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
   @override
   Widget build(BuildContext context) {
     final yukleniyor = _hal == EkranHali.yukleniyor;
+    final bekliyor = _bekleme.bekliyor;
     final yazilar = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -129,18 +150,20 @@ class _GirisEkraniState extends State<GirisEkrani> {
                   ),
                   if (_hal == EkranHali.hata) ...[
                     const SizedBox(height: 16),
-                    HataKutusu(mesaj: _hataMesaji),
+                    HataKutusu(
+                      mesaj: bekliyor ? bekleMesaji(_bekleme.kalanSaniye) : _hataMesaji,
+                    ),
                   ],
                   const SizedBox(height: 24),
                   FilledButton(
                     style: anaButonStili,
-                    onPressed: yukleniyor ? null : _girisYap,
+                    onPressed: (yukleniyor || bekliyor) ? null : _girisYap,
                     child: yukleniyor
                         ? const SizedBox.square(
                             dimension: 22,
                             child: CircularProgressIndicator(strokeWidth: 2.5),
                           )
-                        : const Text('Giriş yap'),
+                        : Text(bekliyor ? 'Bekle (${_bekleme.kalanSaniye} sn)' : 'Giriş yap'),
                   ),
                   const SizedBox(height: 8),
                   TextButton(

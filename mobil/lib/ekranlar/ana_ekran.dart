@@ -6,9 +6,13 @@ import 'package:flutter/material.dart';
 /// Giriş yapınca açılan ana ekran: alttaki dört sekme.
 /// Plan, liste ve alışveriş sekmeleri sonraki adımlarda dolacak.
 class AnaEkran extends StatefulWidget {
-  const AnaEkran({super.key, required this.kullanici});
+  const AnaEkran({super.key, required this.kullanici, this.karsilamaMesaji});
 
   final Kullanici kullanici;
+
+  /// Kayıt ya da girişten hemen sonra altta birkaç saniye görünen mesaj.
+  /// Uygulama kayıtlı oturumla açıldığında gösterilmez.
+  final String? karsilamaMesaji;
 
   @override
   State<AnaEkran> createState() => _AnaEkranState();
@@ -18,6 +22,21 @@ class _AnaEkranState extends State<AnaEkran> {
   int _sekme = 0;
 
   static const List<String> _basliklar = ['Planım', 'Listelerim', 'Alışveriş', 'Profil'];
+
+  @override
+  void initState() {
+    super.initState();
+    final mesaj = widget.karsilamaMesaji;
+    if (mesaj != null) {
+      // Ekran çizildikten sonra göster; ilk karede SnackBar açılamaz.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(mesaj), behavior: SnackBarBehavior.floating),
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

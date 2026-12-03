@@ -66,6 +66,21 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Uygulama geri sayım gösterebilsin diye kaç saniye bekleneceği hem Retry-After başlığında
+    // hem gövdede gönderilir.
+    o.OnRejected = async (baglam, iptal) =>
+    {
+        var saniye = 60;
+        if (baglam.Lease.TryGetMetadata(MetadataName.RetryAfter, out var sure))
+        {
+            saniye = Math.Max(1, (int)Math.Ceiling(sure.TotalSeconds));
+        }
+
+        baglam.HttpContext.Response.Headers["Retry-After"] = saniye.ToString();
+        await baglam.HttpContext.Response.WriteAsJsonAsync(
+            new { mesaj = "Çok fazla deneme yaptın. Biraz bekleyip tekrar dene.", bekleSaniye = saniye },
+            iptal);
+    };
     o.AddPolicy(HizSiniri.Kimlik, baglam => RateLimitPartition.GetFixedWindowLimiter(
         baglam.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));

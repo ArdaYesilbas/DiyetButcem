@@ -3,6 +3,7 @@ import 'package:diyetbutcem/ekranlar/ana_ekran.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/bekleme_sayaci.dart';
 import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:flutter/material.dart';
@@ -27,8 +28,19 @@ class _KayitEkraniState extends State<KayitEkrani> {
   String _hataMesaji = '';
   bool _sifreGizli = true;
 
+  // Çok fazla denemeden sonraki geri sayım. Bitince hata kutusu kalkar, buton yeniden açılır.
+  late final BeklemeSayaci _bekleme = BeklemeSayaci(_beklemeDegisti);
+
+  void _beklemeDegisti() {
+    if (!mounted) return;
+    setState(() {
+      if (!_bekleme.bekliyor && _hal == EkranHali.hata) _hal = EkranHali.hazir;
+    });
+  }
+
   @override
   void dispose() {
+    _bekleme.kapat();
     _adSoyad.dispose();
     _eposta.dispose();
     _sifre.dispose();
@@ -37,6 +49,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
   }
 
   Future<void> _kayitOl() async {
+    if (_bekleme.bekliyor) return;
     if (!_formAnahtari.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     setState(() => _hal = EkranHali.yukleniyor);
@@ -50,10 +63,17 @@ class _KayitEkraniState extends State<KayitEkrani> {
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => AnaEkran(kullanici: kullanici)),
+        MaterialPageRoute(
+          builder: (_) => AnaEkran(
+            kullanici: kullanici,
+            karsilamaMesaji: 'Hesabın oluşturuldu. Hoş geldin, ${kullanici.ad}!',
+          ),
+        ),
         (_) => false,
       );
     } on ApiHatasi catch (hata) {
+      final bekle = hata.bekleSaniye;
+      if (bekle != null) _bekleme.baslat(bekle);
       _hataGoster(hata.mesaj);
     } catch (_) {
       _hataGoster('Beklenmeyen bir hata oluştu. Tekrar dene.');
@@ -71,6 +91,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
   @override
   Widget build(BuildContext context) {
     final yukleniyor = _hal == EkranHali.yukleniyor;
+    final bekliyor = _bekleme.bekliyor;
 
     final gosterGizle = IconButton(
       tooltip: _sifreGizli ? 'Şifreyi göster' : 'Şifreyi gizle',
@@ -131,18 +152,20 @@ class _KayitEkraniState extends State<KayitEkrani> {
                 ),
                 if (_hal == EkranHali.hata) ...[
                   const SizedBox(height: 16),
-                  HataKutusu(mesaj: _hataMesaji),
+                  HataKutusu(
+                    mesaj: bekliyor ? bekleMesaji(_bekleme.kalanSaniye) : _hataMesaji,
+                  ),
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
                   style: anaButonStili,
-                  onPressed: yukleniyor ? null : _kayitOl,
+                  onPressed: (yukleniyor || bekliyor) ? null : _kayitOl,
                   child: yukleniyor
                       ? const SizedBox.square(
                           dimension: 22,
                           child: CircularProgressIndicator(strokeWidth: 2.5),
                         )
-                      : const Text('Kayıt ol'),
+                      : Text(bekliyor ? 'Bekle (${_bekleme.kalanSaniye} sn)' : 'Kayıt ol'),
                 ),
                 const SizedBox(height: 16),
                 Text(

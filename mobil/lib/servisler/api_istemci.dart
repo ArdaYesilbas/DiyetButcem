@@ -4,16 +4,20 @@ import 'dart:io';
 
 import 'package:diyetbutcem/sabitler.dart';
 import 'package:diyetbutcem/servisler/token_deposu.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// API isteği başarısız olunca fırlatılır. [mesaj] kullanıcıya gösterilebilecek Türkçe metindir.
 class ApiHatasi implements Exception {
-  const ApiHatasi(this.mesaj, {this.durumKodu});
+  const ApiHatasi(this.mesaj, {this.durumKodu, this.bekleSaniye});
 
   final String mesaj;
 
   /// HTTP durum kodu. Sunucuya hiç ulaşılamadıysa null.
   final int? durumKodu;
+
+  /// Çok fazla deneme (429) olduğunda tekrar denemeden önce beklenecek süre (saniye).
+  final int? bekleSaniye;
 
   /// Oturum yok ya da süresi dolmuş (401).
   bool get oturumYok => durumKodu == 401;
@@ -33,8 +37,13 @@ class ApiIstemci {
   /// Uygulamada tek bir istemci kullanılır.
   static final ApiIstemci ornek = ApiIstemci._();
 
-  static const String _ulasilamadi =
-      'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et; bilgisayarda deniyorsan API çalışıyor mu bak.';
+  // Geliştirirken API bilgisayarda da çalışabildiği için ek bir ipucu verilir; yayın derlemesinde verilmez.
+  static const String _ulasilamadi = kDebugMode
+      ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et; bilgisayarda deniyorsan API çalışıyor mu bak.'
+      : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.';
+
+  /// Sunucu süre bildirmezse çok fazla denemeden sonra beklenecek süre (API'deki sınır penceresi 1 dakika).
+  static const int _varsayilanBekleme = 60;
 
   final http.Client _http = http.Client();
   final TokenDeposu _depo = TokenDeposu();
@@ -81,7 +90,22 @@ class ApiIstemci {
 
     final veri = _jsonCoz(yanit);
     if (yanit.statusCode >= 200 && yanit.statusCode < 300) return veri;
-    throw ApiHatasi(_hataMesaji(veri, yanit.statusCode), durumKodu: yanit.statusCode);
+    throw ApiHatasi(
+      _hataMesaji(veri, yanit.statusCode),
+      durumKodu: yanit.statusCode,
+      bekleSaniye: yanit.statusCode == 429 ? _bekleSuresi(yanit, veri) : null,
+    );
+  }
+
+  /// 429 yanıtında kaç saniye bekleneceği: önce Retry-After başlığı, sonra gövdedeki bekleSaniye.
+  int _bekleSuresi(http.Response yanit, dynamic veri) {
+    final baslik = int.tryParse(yanit.headers['retry-after'] ?? '');
+    if (baslik != null && baslik > 0) return baslik;
+    if (veri is Map<String, dynamic>) {
+      final govdedeki = veri['bekleSaniye'];
+      if (govdedeki is int && govdedeki > 0) return govdedeki;
+    }
+    return _varsayilanBekleme;
   }
 
   /// İsteği gönderir; zaman aşımı ve bağlantı hatalarını Türkçe [ApiHatasi]'na çevirir.
