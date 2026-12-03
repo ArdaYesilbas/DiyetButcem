@@ -37,9 +37,10 @@ class ApiIstemci {
   /// Uygulamada tek bir istemci kullanılır.
   static final ApiIstemci ornek = ApiIstemci._();
 
-  // Geliştirirken API bilgisayarda da çalışabildiği için ek bir ipucu verilir; yayın derlemesinde verilmez.
+  // Geliştirirken uygulamanın hangi adrese bağlanmaya çalıştığı da yazılır; yayın derlemesinde yazılmaz.
   static const String _ulasilamadi = kDebugMode
-      ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et; bilgisayarda deniyorsan API çalışıyor mu bak.'
+      ? 'Sunucuya ulaşılamadı ($apiTaban). İnternet bağlantını kontrol et; adres bilgisayarındaki API ise '
+          'dotnet run ile çalışıyor mu bak.'
       : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.';
 
   /// Sunucu süre bildirmezse çok fazla denemeden sonra beklenecek süre (API'deki sınır penceresi 1 dakika).

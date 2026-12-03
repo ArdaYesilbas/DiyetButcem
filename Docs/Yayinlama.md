@@ -184,13 +184,8 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
    API'nin mesajını eziyor demektir; `web.config`'e `httpErrors existingResponse="PassThrough"` eklenir.
 4. SSMS'te sunucudaki veritabanında `SELECT AdSoyad, Email, OlusturmaTarihi FROM dbo.Kullanici;`: yeni kullanıcı
    görünmeli.
-5. Uygulamayı sunucuya bağla: `mobil` klasöründe
-
-   ```
-   flutter run --dart-define=API_TABAN=https://api.ardayesilbas.com.tr
-   ```
-
-   Kayıt ol ve giriş yap. Yayın (release) derlemesi bu adresi kendiliğinden kullanır.
+5. Uygulamayı sunucuyla dene: emülatörü başlat, `mobil` klasöründe yalnızca `flutter run` yaz. Uygulama varsayılan
+   olarak sunucudaki API'ye bağlanır (`mobil/lib/sabitler.dart`). Kayıt ol ve giriş yap.
 
 ## 8. Güncelleme (kod değişince)
 

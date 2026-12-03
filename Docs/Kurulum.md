@@ -143,8 +143,15 @@ yapıştır, **Commit to main**, sonra **Push origin**.
    flutter pub get
    ```
 
-2. Emülatörü başlat (**Device Manager**, telefonun yanındaki ▶), sonra üstteki yeşil ▶ ile `main.dart`'ı çalıştır
-   (ya da terminalde `flutter run`).
+2. Emülatörü başlat (**Device Manager**, telefonun yanındaki ▶; panel darsa ▶ sağda gizli kalır, paneli genişlet ya
+   da başlığındaki **⋮ > Resize > Maximize Tool Window**). Ana ekran gelince bilgisayardaki API'ye bağlanmak için:
+
+   ```
+   flutter run --dart-define=API_TABAN=http://10.0.2.2:5000
+   ```
+
+   Yalnızca `flutter run` yazılırsa uygulama sunucudaki API'ye (`https://api.ardayesilbas.com.tr`) bağlanır; bu
+   bölümdeki denemeler bilgisayardaki API içindir.
 3. Giriş ekranında **Hesabın yok mu? Kayıt ol**, formu doldur, **Kayıt ol**. Ana ekran açılmalı ve
    "Merhaba ..." yazmalı.
 4. Uygulamayı kapatıp yeniden aç: doğrudan ana ekran gelmeli (oturum telefonda şifreli saklandı).
@@ -160,7 +167,8 @@ Emülatörde önceki sayaç uygulaması (adı `diyetbutcem`) duruyorsa silebilir
 
 | Ne oldu | Neden | Çözüm |
 | --- | --- | --- |
-| Uygulamada "Sunucuya ulaşılamadı" | API çalışmıyor ya da gerçek telefonda deniyorsun | API terminalinde `Now listening` yazıyor mu bak; `10.0.2.2` yalnızca emülatörde çalışır |
+| Uygulamada "Sunucuya ulaşılamadı" | Mesajdaki adrese bak: `10.0.2.2` ise bilgisayardaki API çalışmıyor; sunucu adresiyse emülatörün interneti yok (uçak modu açık kalmış olabilir) | API terminalinde `Now listening` yazıyor mu bak; `10.0.2.2` yalnızca emülatörde çalışır |
+| `flutter run`: "No supported devices connected" | Emülatör açık değil | Önce emülatörü başlat, ana ekranı bekle, sonra `flutter run` |
 | API açılırken `ConnectionStrings:Varsayilan boş` | `appsettings.Local.json` yok | 3. bölüm 1. adım |
 | API açılırken `Jwt:Anahtar en az 32 karakter olmalı` | API Development ortamında başlamadı | `api` klasöründe `dotnet run` ile başlat |
 | Kayıtta `Yetki tablosunda 'Uye' satırı yok` | `02_temel_veri.sql` çalışmamış | 2. bölüm 4. adım |

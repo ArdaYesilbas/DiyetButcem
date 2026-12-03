@@ -1,17 +1,13 @@
 // Uygulamanın her yerinde kullanılan sabit değerler.
-import 'package:flutter/foundation.dart';
 
-/// API'nin taban adresi.
+/// API'nin taban adresi. Varsayılan olarak hem geliştirmede hem yayında sunucudaki API kullanılır;
+/// böylece `flutter run` (ya da Android Studio'daki ▶) ek bir ayar olmadan çalışır.
 ///
-/// - Yayın (release) derlemesi: sunucudaki API.
-/// - Geliştirme (debug): bilgisayardaki API. Emülatör bilgisayarın kendisine `10.0.2.2`
-///   adresiyle ulaşır; API'yi `dotnet run` ile başlattıysan bu yeterli.
-///
-/// Debug'da sunucudaki API'yi denemek için:
-/// `flutter run --dart-define=API_TABAN=https://api.ardayesilbas.com.tr`
+/// Bilgisayarda `dotnet run` ile çalışan API'yi denemek için (emülatör bilgisayara 10.0.2.2 ile ulaşır):
+/// `flutter run --dart-define=API_TABAN=http://10.0.2.2:5000`
 const String apiTaban = String.fromEnvironment(
   'API_TABAN',
-  defaultValue: kReleaseMode ? 'https://api.ardayesilbas.com.tr' : 'http://10.0.2.2:5000',
+  defaultValue: 'https://api.ardayesilbas.com.tr',
 );
 
 /// Bir isteğin yanıtı en fazla bu kadar beklenir.
