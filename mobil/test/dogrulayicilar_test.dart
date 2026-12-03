@@ -24,4 +24,41 @@ void main() {
     });
     test('normal ad geçer', () => expect(adSoyadDogrula('Arda Yeşilbaş'), isNull));
   });
+
+  group('Doğrulama kodu', () {
+    test('boş olamaz', () => expect(kodDogrula(''), 'Kod gerekli.'));
+    test('6 rakam olmalı', () {
+      expect(kodDogrula('12345'), 'Kod 6 haneli bir sayı olmalı.');
+      expect(kodDogrula('12a456'), 'Kod 6 haneli bir sayı olmalı.');
+      expect(kodDogrula('1234567'), 'Kod 6 haneli bir sayı olmalı.');
+    });
+    test('başı sıfır olan kod da geçer', () => expect(kodDogrula(' 012345 '), isNull));
+  });
+
+  group('Bütçe', () {
+    test('boş bırakılabilir', () {
+      expect(butceDogrula(''), isNull);
+      expect(butceCoz('  '), isNull);
+    });
+    test('Türkçe ve noktalı yazım çözülür', () {
+      expect(butceCoz('1500'), 1500);
+      expect(butceCoz('1.500'), 1500);
+      expect(butceCoz('1.500,50'), 1500.5);
+      expect(butceCoz('1500,50'), 1500.5);
+      expect(butceCoz('1500.5'), 1500.5);
+      expect(butceCoz('2000 TL'), 2000);
+      expect(butceCoz('₺750'), 750);
+    });
+    test('sayı olmayan reddedilir', () {
+      expect(butceCoz('abc'), isNull);
+      expect(butceCoz('NaN'), isNull);
+      expect(butceDogrula('abc'), 'Bütçeyi sayı olarak yaz, ör. 1500.');
+    });
+    test('1 ile 1.000.000 arasında olmalı', () {
+      expect(butceDogrula('0'), 'Bütçe 1 ile 1.000.000 TL arasında olmalı.');
+      expect(butceDogrula('1000001'), 'Bütçe 1 ile 1.000.000 TL arasında olmalı.');
+      expect(butceDogrula('1.000.000'), isNull);
+      expect(butceDogrula('1'), isNull);
+    });
+  });
 }

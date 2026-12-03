@@ -1,6 +1,5 @@
-import 'package:diyetbutcem/ekranlar/giris_ekrani.dart';
+import 'package:diyetbutcem/ekranlar/profil_sekmesi.dart';
 import 'package:diyetbutcem/modeller/kullanici.dart';
-import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:flutter/material.dart';
 
 /// Giriş yapınca açılan ana ekran: alttaki dört sekme.
@@ -20,6 +19,9 @@ class AnaEkran extends StatefulWidget {
 
 class _AnaEkranState extends State<AnaEkran> {
   int _sekme = 0;
+
+  // Profilde ad soyad değişirse karşılama metni de güncel adı kullansın.
+  late Kullanici _kullanici = widget.kullanici;
 
   static const List<String> _basliklar = ['Planım', 'Listelerim', 'Alışveriş', 'Profil'];
 
@@ -45,7 +47,7 @@ class _AnaEkranState extends State<AnaEkran> {
       body: switch (_sekme) {
         0 => _YakindaSekmesi(
             ikon: Icons.calendar_month,
-            metin: 'Merhaba ${widget.kullanici.ad}! Haftalık ya da aylık planın burada görünecek.',
+            metin: 'Merhaba ${_kullanici.ad}! Haftalık ya da aylık planın burada görünecek.',
           ),
         1 => const _YakindaSekmesi(
             ikon: Icons.receipt_long,
@@ -55,7 +57,11 @@ class _AnaEkranState extends State<AnaEkran> {
             ikon: Icons.shopping_cart_outlined,
             metin: 'Planına göre alışveriş listen ve tahmini tutar burada olacak.',
           ),
-        _ => _ProfilSekmesi(kullanici: widget.kullanici),
+        _ => ProfilSekmesi(
+            kullanici: _kullanici,
+            adSoyadDegisti: (adSoyad) =>
+                setState(() => _kullanici = _kullanici.adSoyadIle(adSoyad)),
+          ),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _sekme,
@@ -118,69 +124,6 @@ class _YakindaSekmesi extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Hesap bilgileri ve çıkış.
-class _ProfilSekmesi extends StatefulWidget {
-  const _ProfilSekmesi({required this.kullanici});
-
-  final Kullanici kullanici;
-
-  @override
-  State<_ProfilSekmesi> createState() => _ProfilSekmesiState();
-}
-
-class _ProfilSekmesiState extends State<_ProfilSekmesi> {
-  bool _cikisYapiliyor = false;
-
-  Future<void> _cikisYap() async {
-    setState(() => _cikisYapiliyor = true);
-    await KimlikServisi().cikisYap();
-    if (!mounted) return;
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const GirisEkrani()),
-      (_) => false,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final kullanici = widget.kullanici;
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        ListTile(
-          leading: const Icon(Icons.person_outline),
-          title: const Text('Ad soyad'),
-          subtitle: Text(kullanici.adSoyad),
-        ),
-        ListTile(
-          leading: const Icon(Icons.mail_outline),
-          title: const Text('E-posta'),
-          subtitle: Text(kullanici.email),
-        ),
-        ListTile(
-          leading: const Icon(Icons.badge_outlined),
-          title: const Text('Hesap türü'),
-          subtitle: Text(kullanici.adminMi ? 'Yönetici' : 'Üye'),
-        ),
-        const Divider(height: 32),
-        const ListTile(
-          leading: Icon(Icons.savings_outlined),
-          title: Text('Bütçe, alerjiler ve sevmediklerin'),
-          subtitle: Text('Yakında buradan düzenleyebileceksin.'),
-        ),
-        const SizedBox(height: 24),
-        OutlinedButton.icon(
-          onPressed: _cikisYapiliyor ? null : _cikisYap,
-          icon: const Icon(Icons.logout),
-          label: Text(_cikisYapiliyor ? 'Çıkış yapılıyor...' : 'Çıkış yap'),
-        ),
-      ],
     );
   }
 }

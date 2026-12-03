@@ -16,7 +16,8 @@ class ApiHatasi implements Exception {
   /// HTTP durum kodu. Sunucuya hiç ulaşılamadıysa null.
   final int? durumKodu;
 
-  /// Çok fazla deneme (429) olduğunda tekrar denemeden önce beklenecek süre (saniye).
+  /// Tekrar denemeden önce beklenecek süre (saniye): çok fazla deneme (429) ya da sunucunun
+  /// e-posta sınırı dolduğunda (503) gelir. Ekranlar bununla geri sayım gösterir.
   final int? bekleSaniye;
 
   /// Oturum yok ya da süresi dolmuş (401).
@@ -30,6 +31,7 @@ class ApiHatasi implements Exception {
 ///
 /// - Kayıtlı erişim token'ını `Authorization: Bearer ...` başlığına ekler.
 /// - Sunucu 401 dönerse refresh token ile oturumu bir kez yeniler ve isteği tekrarlar.
+///   403'te de bir kez yeniler: e-posta başka bir telefonda doğrulandıysa eski token'da bu bilgi yoktur.
 /// - Türkçe karakterler bozulmasın diye yanıtı UTF-8 olarak çözer.
 class ApiIstemci {
   ApiIstemci._();
@@ -84,8 +86,10 @@ class ApiIstemci {
       govde == null ? null : jsonEncode(govde),
     );
 
-    // Erişim token'ının süresi dolmuş olabilir: bir kez yenileyip aynı isteği tekrarla.
-    if (yanit.statusCode == 401 && yetkili && !tekrarMi && await _oturumuYenile()) {
+    // Erişim token'ının süresi dolmuş (401) ya da içindeki bilgi eskimiş (403) olabilir:
+    // bir kez yenileyip aynı isteği tekrarla.
+    final yenilenebilir = yanit.statusCode == 401 || yanit.statusCode == 403;
+    if (yenilenebilir && yetkili && !tekrarMi && await _oturumuYenile()) {
       return _gonder(metot, yol, govde: govde, yetkili: yetkili, tekrarMi: true);
     }
 
@@ -94,19 +98,20 @@ class ApiIstemci {
     throw ApiHatasi(
       _hataMesaji(veri, yanit.statusCode),
       durumKodu: yanit.statusCode,
-      bekleSaniye: yanit.statusCode == 429 ? _bekleSuresi(yanit, veri) : null,
+      bekleSaniye: _bekleSuresi(yanit, veri),
     );
   }
 
-  /// 429 yanıtında kaç saniye bekleneceği: önce Retry-After başlığı, sonra gövdedeki bekleSaniye.
-  int _bekleSuresi(http.Response yanit, dynamic veri) {
+  /// Kaç saniye sonra tekrar denenebileceği: önce Retry-After başlığı, sonra gövdedeki bekleSaniye.
+  /// 429'da ikisi de yoksa 60 saniye; diğer hatalarda süre bildirilmediyse null (geri sayım yok).
+  int? _bekleSuresi(http.Response yanit, dynamic veri) {
     final baslik = int.tryParse(yanit.headers['retry-after'] ?? '');
     if (baslik != null && baslik > 0) return baslik;
     if (veri is Map<String, dynamic>) {
       final govdedeki = veri['bekleSaniye'];
       if (govdedeki is int && govdedeki > 0) return govdedeki;
     }
-    return _varsayilanBekleme;
+    return yanit.statusCode == 429 ? _varsayilanBekleme : null;
   }
 
   /// İsteği gönderir; zaman aşımı ve bağlantı hatalarını Türkçe [ApiHatasi]'na çevirir.

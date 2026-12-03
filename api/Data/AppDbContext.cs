@@ -24,6 +24,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<DiyetPlani> DiyetPlani { get; set; }
 
+    public virtual DbSet<DogrulamaKodu> DogrulamaKodu { get; set; }
+
     public virtual DbSet<Kullanici> Kullanici { get; set; }
 
     public virtual DbSet<KullaniciSevmedigi> KullaniciSevmedigi { get; set; }
@@ -139,6 +141,23 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.Kullanici).WithMany(p => p.DiyetPlani)
                 .HasForeignKey(d => d.KullaniciId)
                 .HasConstraintName("FK_DiyetPlani_Kullanici");
+        });
+
+        modelBuilder.Entity<DogrulamaKodu>(entity =>
+        {
+            entity.HasIndex(e => new { e.KullaniciId, e.Amac }, "IX_DogrulamaKodu_KullaniciId_Amac");
+
+            entity.Property(e => e.Amac).HasMaxLength(20);
+            entity.Property(e => e.BitisTarihi).HasPrecision(0);
+            entity.Property(e => e.KodHash).HasMaxLength(32);
+            entity.Property(e => e.KullanimTarihi).HasPrecision(0);
+            entity.Property(e => e.OlusturmaTarihi)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_DogrulamaKodu_OlusturmaTarihi");
+
+            entity.HasOne(d => d.Kullanici).WithMany(p => p.DogrulamaKodu)
+                .HasForeignKey(d => d.KullaniciId)
+                .HasConstraintName("FK_DogrulamaKodu_Kullanici");
         });
 
         modelBuilder.Entity<Kullanici>(entity =>

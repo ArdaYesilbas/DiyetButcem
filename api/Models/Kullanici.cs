@@ -19,9 +19,13 @@ public partial class Kullanici
 
     public DateTime OlusturmaTarihi { get; set; }
 
+    public bool EpostaDogrulandi { get; set; }
+
     public virtual ICollection<DiyetListesi> DiyetListesi { get; set; } = new List<DiyetListesi>();
 
     public virtual ICollection<DiyetPlani> DiyetPlani { get; set; } = new List<DiyetPlani>();
+
+    public virtual ICollection<DogrulamaKodu> DogrulamaKodu { get; set; } = new List<DogrulamaKodu>();
 
     public virtual ICollection<KullaniciSevmedigi> KullaniciSevmedigi { get; set; } = new List<KullaniciSevmedigi>();
 

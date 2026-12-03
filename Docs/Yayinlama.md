@@ -1,6 +1,6 @@
 # Yayın: API'yi sunucuya yükleme
 
-Bu rehber .NET 10 API'yi Turkticaret'teki Windows Plesk hosting'e yüklemeyi anlatır. 1, 2, 3, 5 ve 6. bölümler
+Bu rehber .NET 10 API'yi Turkticaret'teki Windows Plesk hosting'e yüklemeyi anlatır. 1, 2, 3, 5, 6 ve 9. bölümler
 bir kez yapılır. Kod değiştikçe yalnızca 4. ve 8. bölümler tekrarlanır.
 
 **Durum:** API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında. Aşağıdaki adımlar o gün
@@ -20,6 +20,8 @@ Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kur
 | Veritabanı sunucusu | `31.186.11.11` (SQL Server 2022) |
 | Veritabanı | `ard126silbcomtr_diyetbutcem` (pakette 50 MB) |
 | .NET | Sunucuda .NET 10 Hosting Bundle kurulu (Turkticaret desteğinin yanıtı, 2 Aralık 2026) |
+| E-posta | Kodları `noreply@ardayesilbas.com.tr` gönderir. Pakette 100 e-posta hesabı açılabilir, hesap başına 250 MB |
+| Gönderim sınırı | Hafta içi 08:00–19:00 10 dakikada 50, diğer saatlerde ve hafta sonu 10 dakikada 25 e-posta; 3 kez aşılırsa gönderen IP 60 dakika engellenir. Toplu e-posta yasak ([sözleşme](https://www.turkticaret.net/kurumsal-e-posta-sozlesmesi) md. 4.1.6–4.1.8, 4.9). API 10 dakikada en fazla 20 gönderir |
 
 Şifreler ve anahtarlar bu dosyaya, depoya ya da sohbetlere yazılmaz; yalnızca bilgisayarındaki güvenli bir notta
 ve sunucudaki `appsettings.Production.json` dosyasında durur.
@@ -191,10 +193,50 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
 
 1. 4. bölümdeki komutlarla yeni `api.zip` hazırla.
 2. Veritabanında yeni tablo ya da sütun varsa önce o SQL scriptini SSMS'te sunucudaki veritabanında çalıştır.
+   Yeni sürüm yeni bir ayar istiyorsa (ör. 9. bölümdeki `Eposta`) onu da yükleme öncesinde
+   `appsettings.Production.json`'a ekle; eski sürüm tanımadığı ayarı yok sayar.
 3. Dosya yöneticisinde `api.ardayesilbas.com.tr` klasöründe **Dosya Oluştur** → `app_offline.htm`, içine
    `Bakım yapılıyor, birazdan döneceğiz.` yaz, kaydet. API durur ve dosyalarını serbest bırakır.
 4. `api.zip`'i yükle, **Arşiv** → **Dosyaları Çıkartın** (Varolan dosyaları değiştirin), zip'i sil.
 5. `app_offline.htm`'yi sil; API yeni sürümle açılır. `appsettings.Production.json` pakette olmadığı için yerinde kalır.
+
+## 9. E-posta doğrulama ve şifremi unuttum (bir kez)
+
+API kayıtta e-postaya 6 haneli doğrulama kodu, "Şifremi unuttum"da şifre sıfırlama kodu gönderir. Bunun için bir
+e-posta hesabı ve sunucuda o hesabın ayarları gerekir. **Sıra önemli:** 3 Aralık 2026 sürümü sunucuda `Eposta`
+ayarı olmadan açılmaz; önce 1-4. adımlar, sonra yükleme.
+
+1. **Hesabı aç:** Turkticaret panelinde hosting hizmetinin **E-posta İşlemleri** bölümünde (yoksa Plesk'te
+   **Posta** → **E-posta Adresi Oluştur**) `noreply@ardayesilbas.com.tr` adresini oluştur. Şifreyi panelin
+   **Oluştur** düğmesiyle üret, bilgisayarındaki güvenli notta sakla. Bu hesap yalnızca gönderir; gelen kutusu boş
+   kalır. Toplu duyuru için kullanılmaz (sözleşme md. 4.9).
+2. **SMTP bilgilerini bul:** aynı yerdeki e-posta istemci (Outlook/Thunderbird) ayarlarında **giden sunucu (SMTP)**
+   adı ve **port** yazar. 587 (STARTTLS) ya da 465 (SSL) ikisi de olur.
+3. **Sunucunun ayar dosyasına ekle:** dosya yöneticisinde `appsettings.Production.json`'u Kod Düzenleyicisi ile aç.
+   `Jwt` bölümünün kapanan `}` işaretinden sonra virgül koyup `Eposta` bölümünü ekle. Dosyanın son hâli şöyle
+   görünmeli (değerler kendi bilgilerin):
+
+   ```json
+   {
+     "ConnectionStrings": { "Varsayilan": "..." },
+     "Jwt": { "Anahtar": "..." },
+     "Eposta": {
+       "Sunucu": "SMTP_SUNUCU_ADI",
+       "Port": 587,
+       "KullaniciAdi": "noreply@ardayesilbas.com.tr",
+       "Sifre": "E_POSTA_HESABININ_SIFRESI"
+     }
+   }
+   ```
+
+   **Kaydet.** Bu dosyanın ekran görüntüsü paylaşılmaz. Gönderen adı ("DiyetBütçem") ve 10 dakikalık sınır (20)
+   `appsettings.json`'dan gelir; değiştirmek gerekmez.
+4. **Veritabanı:** SSMS'te sunucudaki veritabanına (`ard126silbcomtr_diyetbutcem`) bağlan, onu seç ve
+   `veritabani\03_eposta_dogrulama.sql`'i çalıştır. Sonuçtaki iki sütun da `1` olmalı.
+5. **Yükle:** 4. bölümdeki komutlarla yeni `api.zip`'i hazırla, 8. bölümdeki gibi yükle.
+6. **Dene:** emülatörde yalnızca `flutter run` (sunucuya bağlanır). Gerçek bir e-posta adresinle kayıt ol; kod birkaç
+   saniyede gelmeli (gelmezse spam klasörüne bak). Kodu gir, **Profil** sekmesinde bütçeni kaydet.
+   Eski hesabınla girersen doğrulama ekranında **Kod gönder**'e bas.
 
 ## Sık hatalar
 
@@ -208,7 +250,11 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
 | SSMS: "A network-related or instance-specific error" | Ağ 1433 portunu kapatıyor | Telefonun internet paylaşımıyla dene ya da Webadmin'i kullan |
 | SSMS: "Login failed for user" | Kullanıcı adı ya da şifre yanlış | Plesk → Veritabanları → kullanıcı → şifreyi değiştir; `appsettings.Production.json`'u da güncelle |
 | Let's Encrypt alınamıyor | Alan adı kaydı henüz yayılmadı ya da API zaten yüklü | Birkaç saat sonra dene; API yüklüyse `web.config`'i geçici olarak `web.config.bak` yap, sertifikayı al, adını geri değiştir |
-| PUT/DELETE isteklerinde 405 | Sunucudaki WebDAV modülü | `web.config`'e WebDAV'ı kaldıran satırlar eklenir (Claude'a yaz) |
+| PUT/DELETE isteklerinde 405 | Sunucudaki WebDAV modülü | 3 Aralık 2026'da denendi: bu sunucuda PUT ve DELETE API'ye ulaşıyor (yanıtta `Allow: GET` vardı, WebDAV araya girmiyor). Yine de olursa `web.config`'e WebDAV'ı kaldıran satırlar eklenir (Claude'a yaz) |
+| 500.30 ve günlükte `Eposta:Sunucu boş` | `appsettings.Production.json`'da `Eposta` bölümü yok | 9. bölüm 3. adım |
+| Kod e-postası gelmiyor, uygulamada "Şu an e-posta gönderemiyoruz" | SMTP sunucu adı, port ya da şifre yanlış | Hata günlüğünde `Kod e-postası gönderilemedi` satırının altındaki hataya bak: `Authentication` geçiyorsa şifre ya da kullanıcı adı (tam adres olmalı); `certificate`/`SSL` geçiyorsa panelde yazan SMTP sunucu adını kullan; zaman aşımıysa port 465'i dene |
+| "Şu an çok fazla kod isteniyor" | 10 dakikada 20 e-posta sınırı doldu | Birkaç dakika bekle. Sınırı 25'in üstüne çıkarma: Turkticaret IP'yi 60 dakika engeller |
+| Kod e-postası spam klasörüne düşüyor | Yeni adres, alıcının e-posta sağlayıcısı henüz tanımıyor | "Spam değil" olarak işaretle; alan adının SPF kaydı Turkticaret'e izin veriyor. Sürerse Turkticaret'e DKIM'i sor |
 
 **Hata günlüğü:** `web.config`'i aç, `stdoutLogEnabled="false"` değerini `"true"` yap, kaydet; aynı yerde `logs`
 klasörü oluştur. Adresi tarayıcıda yenile, `logs` içindeki `stdout_...log` dosyasını aç. Günlük oluşmuyorsa

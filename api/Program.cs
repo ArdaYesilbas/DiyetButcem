@@ -34,6 +34,21 @@ var jwtAyarlari = builder.Configuration.GetSection(JwtAyarlari.Bolum).Get<JwtAya
 jwtAyarlari.Dogrula(builder.Environment.IsDevelopment());
 
 builder.Services.AddSingleton(jwtAyarlari);
+
+// Doğrulama ve şifre sıfırlama kodlarını gönderen e-posta hesabı. Sunucuda zorunlu; bilgisayarda Eposta bölümü
+// yoksa e-posta gönderilmez, kodlar bu pencerenin çıktısına yazılır (hostingin gönderim kotası harcanmaz).
+var epostaAyarlari = builder.Configuration.GetSection(EpostaAyarlari.Bolum).Get<EpostaAyarlari>() ?? new EpostaAyarlari();
+epostaAyarlari.Dogrula(builder.Environment.IsDevelopment());
+builder.Services.AddSingleton(epostaAyarlari);
+if (epostaAyarlari.Tanimli)
+{
+    builder.Services.AddSingleton<IEpostaGonderici, SmtpEpostaGonderici>();
+}
+else
+{
+    builder.Services.AddSingleton<IEpostaGonderici, KonsolEpostaGonderici>();
+}
+
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti, sql => sql
     // EF Core'un ürettiği SQL, SQL Server 2019 seviyesinde (150) kalsın: hem sunucudaki SQL Server 2022
     // hem bilgisayardaki LocalDB bunu destekler.
@@ -41,6 +56,7 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti, sql =>
     // Sunucuda veritabanı ayrı bir makinede; kısa ağ kopmalarında işlem en fazla 3 kez yeniden denenir.
     .EnableRetryOnFailure(3)));
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<DogrulamaKoduServisi>();
 
 builder.Services.AddControllers();
 
@@ -60,9 +76,15 @@ builder.Services
             ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(o =>
+{
+    // Profil, liste ve plan uçları: erişim token'ında "eposta_dogrulandi": "true" olmalı, yoksa 403.
+    o.AddPolicy(Politika.EpostaDogrulanmis, p => p
+        .RequireAuthenticatedUser()
+        .RequireClaim(Politika.EpostaDogrulandiClaim, "true"));
+});
 
-// Kayıt ve giriş uçları için istek sınırı (aynı IP'den dakikada 10). Aşılırsa 429 döner.
+// Kayıt, giriş ve şifre sıfırlama uçları için istek sınırı (aynı IP'den dakikada toplam 10). Aşılırsa 429 döner.
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

@@ -1,7 +1,8 @@
 # Kurulum: veritabanı, API, scaffold ve Flutter projesi
 
 Bu rehber projeyi bilgisayarına alıp veritabanını kurmayı, API'yi çalıştırmayı, scaffold ile C# sınıflarını
-üretmeyi, Flutter projesini oluşturmayı ve kayıt/giriş akışını denemeyi (7. bölüm) adım adım anlatır.
+üretmeyi, Flutter projesini oluşturmayı, kayıt/giriş akışını (7. bölüm) ve e-posta doğrulama, şifremi unuttum ve
+profili (8. bölüm) denemeyi adım adım anlatır.
 
 ## Gerekenler
 
@@ -26,7 +27,8 @@ GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
 3. **File > Open > File...** ile `veritabani\01_tablolar.sql` dosyasını aç. Üstteki veritabanı listesinden
    `DiyetButcemDb`'yi seç ve **Execute** (F5). Alttaki mesajlarda hata olmamalı.
 4. Aynısını `veritabani\02_temel_veri.sql` için yap.
-5. Kontrol: `SELECT * FROM dbo.Alerjen;` 14 satır döndürmeli.
+5. Aynısını `veritabani\03_eposta_dogrulama.sql` için yap. Sonuçtaki iki sütun da `1` yazmalı.
+6. Kontrol: `SELECT * FROM dbo.Alerjen;` 14 satır döndürmeli.
 
 ## 3. API'yi bir kez çalıştır
 
@@ -181,3 +183,89 @@ Emülatörde önceki sayaç uygulaması (adı `diyetbutcem`) duruyorsa silebilir
 `flutter pub get`, `mobil/pubspec.lock` dosyasına yeni paketlerin tam sürümlerini yazar. Bu dosyayı Claude, izin
 verilen proje klasöründen alıp commit'ledi (3 Aralık 2026). Bir sonraki Pull'dan önce bilgisayardaki aynı dosyanın
 yerel değişikliğini geri al: `git checkout -- mobil/pubspec.lock` (ayrıntı: `Docs/CalismaDuzeni.md`).
+
+## 8. E-posta doğrulama, şifremi unuttum ve profili dene
+
+Önce Android Studio'da **Git > Pull** ile son kodu al.
+
+### Veritabanı
+
+SSMS'te bilgisayardaki `DiyetButcemDb` seçiliyken `veritabani\03_eposta_dogrulama.sql` dosyasını aç ve çalıştır
+(F5). Sonuçtaki iki sütun da `1` yazmalı. Script ikinci kez çalışırsa bir şey bozulmaz, var olanı atlar.
+
+Bu script `Kullanici` tablosuna `EpostaDogrulandi` sütununu, bir de `DogrulamaKodu` tablosunu ekler. Daha önce açılmış
+hesaplar "doğrulanmamış" başlar; uygulama onlardan da bir kez kod ister. Scaffold'u yeniden çalıştırmak gerekmiyor:
+`Models/DogrulamaKodu.cs` ve `AppDbContext`'teki eklemeler scaffold'un üreteceğiyle aynı yazıldı.
+
+### API
+
+`api` klasöründe (kod e-postaları için MailKit paketi eklendiği için önce `dotnet restore`):
+
+```
+dotnet restore
+dotnet run
+```
+
+**Bilgisayarda e-posta gönderilmez.** `appsettings.Local.json`'da `Eposta` bölümü olmadığı için kodlar API'nin
+penceresine sarı bir uyarı olarak yazılır, kodu oradan okursun. Böylece denemeler hostingin gönderim sınırını
+harcamaz:
+
+```
+warn: DiyetButcemApi.Services.KonsolEpostaGonderici[0]
+      [GELİŞTİRME] E-posta gönderilmedi (Eposta ayarı yok). Alıcı: arda@ornek.com | Konu: DiyetBütçem doğrulama kodun: 482913
+```
+
+Bilgisayardan gerçek e-posta göndermeyi denemek istersen `appsettings.Local.json`'a sunucudakiyle aynı `Eposta`
+bölümünü ekle (`Docs/Yayinlama.md`, 9. bölüm). Bu gönderimler de Turkticaret'in 10 dakikalık sınırına sayılır.
+
+### Uygulama
+
+1. Emülatörü başlat, `mobil` klasöründe bilgisayardaki API'ye bağlanarak çalıştır:
+
+   ```
+   flutter run --dart-define=API_TABAN=http://10.0.2.2:5000
+   ```
+
+2. **Kayıt ol**. "E-postanı doğrula" ekranı açılır; **Kodu tekrar gönder** 60 saniye geri sayar.
+3. Önce yanlış bir kod yaz: "Kod hatalı. 4 deneme hakkın kaldı." Sonra API penceresindeki kodu yaz, **Doğrula**.
+   Ana ekran açılır ve altta "E-postan doğrulandı. Hoş geldin, ...!" görünür.
+4. **Profil** sekmesi: **Bütçe ve dönem**'e dokun, **Haftalık** ya da **Aylık** seç, bütçe yaz (`1500`, `1.500` ya
+   da `1.500,50` olur), **Kaydet**. Profilde "Haftalık 1.500 ₺" gibi görünmeli.
+5. **Alerjiler**: açık rıza kutusu işaretlenmeden alerjen seçilemez. Kutuyu işaretle, ör. Süt ve Gluten'i seç,
+   **Kaydet (2)**. Sonra tekrar aç, rızayı kaldır ve kaydet: alerjiler silinmeli.
+6. **Çıkış yap**. Giriş ekranında **Şifremi unuttum**, e-postanı yaz, **Kod gönder**. API penceresindeki
+   "şifre sıfırlama kodun" satırından kodu al, yeni şifreyi iki kez yaz, **Şifremi değiştir**. Ana ekran açılır;
+   artık eski şifreyle giriş olmaz.
+7. 03 scriptinden önce açılmış bir hesapla giriş yap: doğrulama ekranı açılır ama kod kendiliğinden gitmez,
+   **Kod gönder**'e bas.
+8. `mobil` klasöründe:
+
+   ```
+   flutter analyze
+   flutter test
+   ```
+
+   `No issues found!` ve `All tests passed!` görmelisin. Bir şey çıkarsa çıktıyı olduğu gibi Claude'a yapıştır.
+
+SSMS'te bakmak için: `SELECT KullaniciId, Amac, DenemeSayisi, OlusturmaTarihi, BitisTarihi, KullanimTarihi FROM
+dbo.DogrulamaKodu;`. Kodun kendisi hiçbir yerde yok, yalnızca `KodHash` sütununda özeti duruyor.
+
+### Kurallar
+
+- Kod 15 dakika geçerli, bir kez kullanılır. Yeni kod istenince yalnızca en son kod geçerlidir.
+- Bir koda en fazla 5 tahmin. Sonra yeni kod istemek gerekir.
+- Aynı hesaba 60 saniyede bir ve 24 saatte en fazla 5 kod gider.
+- Sunucunun tamamı 10 dakikada en fazla 20 e-posta gönderir (Turkticaret'in sınırı 10 dakikada 25-50).
+- "Şifremi unuttum" e-postanın kayıtlı olup olmadığını söylemez; her durumda "kod gönderdik" der.
+- Profil uçları (`/api/profil`) yalnızca e-postası doğrulanmış hesaplara açık; diğerleri 403 alır.
+
+### Sık hatalar
+
+| Ne oldu | Neden | Çözüm |
+| --- | --- | --- |
+| Bilgisayarda denerken e-postaya kod gelmedi | Bilgisayarda e-posta gönderilmez | Kodu `dotnet run` penceresindeki `[GELİŞTİRME]` satırından oku |
+| API'de `Invalid column name 'EpostaDogrulandi'` | 03 scripti bu veritabanında çalışmamış | Bu bölümün "Veritabanı" adımı |
+| `dotnet run`: `MailKit` bulunamadı | Paketler inmemiş | `dotnet restore`, sonra `dotnet run` |
+| "Yeni kod istemek için biraz bekle." | 60 saniye dolmadı | Butondaki geri sayımı bekle |
+| "Bugün için kod isteme hakkın doldu." | Aynı hesaba 24 saatte 5 kod gitti | Bilgisayarda deniyorsan SSMS'te `DELETE FROM dbo.DogrulamaKodu;` ile sıfırla (sunucuda yapma) |
+| Profilde "Bu işlem için yetkin yok." | Hesabın e-postası doğrulanmamış | Çıkış yapıp tekrar gir, doğrulama ekranında kodu gir |

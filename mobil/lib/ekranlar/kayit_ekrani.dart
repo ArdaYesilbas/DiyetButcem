@@ -1,5 +1,5 @@
 import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
-import 'package:diyetbutcem/ekranlar/ana_ekran.dart';
+import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
@@ -8,7 +8,8 @@ import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:flutter/material.dart';
 
-/// Yeni hesap oluşturma ekranı. Kayıt başarılıysa doğrudan ana ekrana geçer.
+/// Yeni hesap oluşturma ekranı. Kayıt başarılıysa sunucu e-postaya doğrulama kodu gönderir,
+/// uygulama doğrulama ekranına geçer.
 class KayitEkrani extends StatefulWidget {
   const KayitEkrani({super.key});
 
@@ -61,15 +62,11 @@ class _KayitEkraniState extends State<KayitEkrani> {
         sifre: _sifre.text,
       );
       if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
+      oturumEkraninaGec(
         context,
-        MaterialPageRoute(
-          builder: (_) => AnaEkran(
-            kullanici: kullanici,
-            karsilamaMesaji: 'Hesabın oluşturuldu. Hoş geldin, ${kullanici.ad}!',
-          ),
-        ),
-        (_) => false,
+        kullanici,
+        karsilamaMesaji: 'Hesabın oluşturuldu. Hoş geldin, ${kullanici.ad}!',
+        kodGonderildi: true,
       );
     } on ApiHatasi catch (hata) {
       final bekle = hata.bekleSaniye;
@@ -169,7 +166,8 @@ class _KayitEkraniState extends State<KayitEkrani> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Bütçeni, alerjilerini ve sevmediğin besinleri kayıttan sonra profilinden gireceksin.',
+                  'Kayıttan sonra e-postana 6 haneli bir doğrulama kodu göndereceğiz. Bütçeni ve '
+                  'alerjilerini doğrulamadan sonra profilinden gireceksin.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

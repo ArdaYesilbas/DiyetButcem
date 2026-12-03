@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using DiyetButcemApi.Helpers;
 using DiyetButcemApi.Models;
 using Microsoft.IdentityModel.Tokens;
 
@@ -10,7 +11,10 @@ namespace DiyetButcemApi.Services;
 
 public class TokenService(JwtAyarlari ayarlar)
 {
-    /// <summary>Kısa ömürlü erişim token'ı: kullanıcı id, ad, e-posta ve rol bilgisini taşır.</summary>
+    /// <summary>
+    /// Kısa ömürlü erişim token'ı: kullanıcı id, ad, e-posta, rol ve e-postanın doğrulanıp doğrulanmadığı.
+    /// E-posta doğrulanınca uygulamaya yeni token verilir; eski token'daki "false" en geç 60 dakikada geçersizleşir.
+    /// </summary>
     public (string Token, DateTime Bitis) ErisimTokeniUret(Kullanici kullanici, string rol)
     {
         var bitis = DateTime.UtcNow.AddMinutes(ayarlar.ErisimDakika);
@@ -20,7 +24,8 @@ public class TokenService(JwtAyarlari ayarlar)
             new Claim(ClaimTypes.NameIdentifier, kullanici.KullaniciId.ToString()),
             new Claim(ClaimTypes.Name, kullanici.AdSoyad),
             new Claim(ClaimTypes.Email, kullanici.Email),
-            new Claim(ClaimTypes.Role, rol)
+            new Claim(ClaimTypes.Role, rol),
+            new Claim(Politika.EpostaDogrulandiClaim, kullanici.EpostaDogrulandi ? "true" : "false")
         };
 
         var anahtar = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ayarlar.Anahtar));

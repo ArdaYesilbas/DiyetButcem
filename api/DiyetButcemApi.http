@@ -7,7 +7,8 @@
 GET {{taban}}/api/durum
 Accept: application/json
 
-### Kayıt (201 + token'lar; aynı e-posta ikinci kez 409)
+### Kayıt (201 + token'lar; aynı e-posta ikinci kez 409). Doğrulama kodu e-postaya gider;
+### bilgisayarda Eposta ayarı yoksa kod "dotnet run" penceresine yazılır.
 POST {{taban}}/api/auth/kayit
 Content-Type: application/json
 
@@ -44,4 +45,64 @@ Content-Type: application/json
 
 {
   "refreshToken": "BURAYA_REFRESH_TOKEN"
+}
+
+### E-posta doğrulama kodunu tekrar gönder (204; 60 saniye dolmadan 429)
+POST {{taban}}/api/auth/dogrulama-kodu-gonder
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### E-postayı doğrula (200 + yeni token'lar; yanlış kod 400)
+POST {{taban}}/api/auth/eposta-dogrula
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "kod": "123456"
+}
+
+### Şifremi unuttum: kod iste (e-posta kayıtlı olsun olmasın her zaman 204)
+POST {{taban}}/api/auth/sifre-sifirlama-kodu
+Content-Type: application/json
+
+{
+  "email": "deneme@ornek.com"
+}
+
+### Şifremi unuttum: kodla yeni şifre (200 + token'lar; bütün eski oturumlar kapanır)
+POST {{taban}}/api/auth/sifre-sifirla
+Content-Type: application/json
+
+{
+  "email": "deneme@ornek.com",
+  "kod": "123456",
+  "yeniSifre": "YeniSifre123"
+}
+
+### Profil (e-postası doğrulanmamış hesapla 403)
+GET {{taban}}/api/profil
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Profili güncelle: ad, bütçe (TL, boş bırakılabilir), dönem (Hafta ya da Ay)
+PUT {{taban}}/api/profil
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "adSoyad": "Deneme Kullanıcı",
+  "butce": 1500,
+  "donem": "Hafta"
+}
+
+### Alerjen seçenekleri (14 alerjen)
+GET {{taban}}/api/alerjenler
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Alerjenleri kaydet: liste doluysa acikRiza true olmalı (KVKK). Boş liste + false: alerjiler silinir.
+PUT {{taban}}/api/profil/alerjenler
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "alerjenIdleri": [1, 7],
+  "acikRiza": true
 }

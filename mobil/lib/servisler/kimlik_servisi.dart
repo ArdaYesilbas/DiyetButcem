@@ -3,7 +3,7 @@ import 'package:diyetbutcem/modeller/token_yaniti.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/token_deposu.dart';
 
-/// Kayıt, giriş, oturum kontrolü ve çıkış işlemleri.
+/// Kayıt, giriş, oturum kontrolü, çıkış, e-posta doğrulama ve şifre sıfırlama işlemleri.
 class KimlikServisi {
   final ApiIstemci _api = ApiIstemci.ornek;
   final TokenDeposu _depo = TokenDeposu();
@@ -45,6 +45,41 @@ class KimlikServisi {
       }
       rethrow;
     }
+  }
+
+  /// E-posta doğrulama kodunu (yeniden) gönderir. 60 saniye dolmadan istenirse
+  /// [ApiHatasi.bekleSaniye] dolu gelir.
+  Future<void> dogrulamaKoduGonder() async {
+    await _api.post('/api/auth/dogrulama-kodu-gonder');
+  }
+
+  /// Kodu doğrular. Doğruysa sunucu yeni token'lar verir (e-posta doğrulandı bilgisiyle).
+  Future<Kullanici> epostaDogrula(String kod) async {
+    final veri = await _api.post('/api/auth/eposta-dogrula', govde: {'kod': kod});
+    return _oturumuKaydet(veri);
+  }
+
+  /// "Şifremi unuttum": e-posta kayıtlıysa kod gider. Sunucu her durumda aynı yanıtı verir.
+  Future<void> sifreSifirlamaKoduIste(String email) async {
+    await _api.post(
+      '/api/auth/sifre-sifirlama-kodu',
+      govde: {'email': email},
+      yetkili: false,
+    );
+  }
+
+  /// Kodla yeni şifre belirler ve oturum açar. Diğer telefonlardaki oturumlar kapanır.
+  Future<Kullanici> sifreSifirla({
+    required String email,
+    required String kod,
+    required String yeniSifre,
+  }) async {
+    final veri = await _api.post(
+      '/api/auth/sifre-sifirla',
+      govde: {'email': email, 'kod': kod, 'yeniSifre': yeniSifre},
+      yetkili: false,
+    );
+    return _oturumuKaydet(veri);
   }
 
   Future<void> cikisYap() async {

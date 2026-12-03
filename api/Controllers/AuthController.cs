@@ -1,5 +1,4 @@
-// [KİMLİK KODU] Kayıt, giriş, oturum yenileme, çıkış ve "ben kimim" uçları.
-using System.Security.Claims;
+// [KİMLİK KODU] Kayıt, giriş, oturum yenileme, çıkış, "ben kimim", e-posta doğrulama ve şifre sıfırlama uçları.
 using DiyetButcemApi.Data;
 using DiyetButcemApi.DTOs;
 using DiyetButcemApi.Helpers;
@@ -15,12 +14,22 @@ namespace DiyetButcemApi.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(AppDbContext db, TokenService tokenService) : ControllerBase
+public class AuthController(
+    AppDbContext db,
+    TokenService tokenService,
+    DogrulamaKoduServisi kodServisi,
+    ILogger<AuthController> logger) : ControllerBase
 {
     private const string UyeYetkisi = "Uye";
     private const string AyniEpostaMesaji = "Bu e-posta ile açılmış bir hesap var. Giriş yapmayı dene.";
 
-    /// <summary>Yeni üye kaydı. Kayıt başarılıysa kullanıcı doğrudan oturum açmış olur.</summary>
+    // Şifre sıfırlamada hangi hatanın olduğu söylenmez: e-postanın kayıtlı olup olmadığı buradan anlaşılmasın.
+    private const string GecersizSifirlamaKoduMesaji = "Kod hatalı ya da süresi dolmuş. Yeni kod isteyebilirsin.";
+
+    /// <summary>
+    /// Yeni üye kaydı. Kayıt başarılıysa kullanıcı doğrudan oturum açmış olur ve e-postasına doğrulama kodu gider.
+    /// Profil, liste ve plan uçları e-posta doğrulanana kadar 403 döner.
+    /// </summary>
     [HttpPost("kayit")]
     [EnableRateLimiting(HizSiniri.Kimlik)]
     [ProducesResponseType<TokenYaniti>(StatusCodes.Status201Created)]
@@ -62,6 +71,15 @@ public class AuthController(AppDbContext db, TokenService tokenService) : Contro
         }
 
         var yanit = await OturumAc(kullanici, uyeYetkisi.Ad);
+
+        // Kod gitmese de kayıt geçerlidir: uygulamadaki doğrulama ekranında "Kodu tekrar gönder" var.
+        var gonderim = await kodServisi.GonderAsync(kullanici, KodAmaci.EpostaDogrulama);
+        if (gonderim.Durum != GonderimDurumu.Gonderildi)
+        {
+            logger.LogWarning("Kayıttan sonra doğrulama kodu gönderilemedi ({Durum}). Kullanıcı: {KullaniciId}",
+                gonderim.Durum, kullanici.KullaniciId);
+        }
+
         return CreatedAtAction(nameof(Ben), yanit);
     }
 
@@ -106,9 +124,7 @@ public class AuthController(AppDbContext db, TokenService tokenService) : Contro
         {
             // Daha önce kullanılmış bir token yeniden geldi; çalınmış olabilir.
             // Güvenlik için kullanıcının açık olan bütün oturumları kapatılır.
-            await db.RefreshToken
-                .Where(r => r.KullaniciId == kayit.KullaniciId && r.IptalTarihi == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.IptalTarihi, DateTime.UtcNow));
+            await OturumlariKapat(kayit.KullaniciId);
             return Unauthorized(new { mesaj = "Güvenlik nedeniyle oturumun kapatıldı. Tekrar giriş yap." });
         }
 
@@ -136,15 +152,7 @@ public class AuthController(AppDbContext db, TokenService tokenService) : Contro
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<KullaniciYaniti>> Ben()
     {
-        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var kullaniciId))
-        {
-            return Unauthorized();
-        }
-
-        var kullanici = await db.Kullanici
-            .AsNoTracking()
-            .Include(k => k.Yetki)
-            .SingleOrDefaultAsync(k => k.KullaniciId == kullaniciId);
+        var kullanici = await GirisYapanKullanici(izle: false);
 
         // Token geçerli ama hesap silinmişse oturum yok sayılır.
         if (kullanici is null)
@@ -153,6 +161,131 @@ public class AuthController(AppDbContext db, TokenService tokenService) : Contro
         }
 
         return Ok(Yanit(kullanici, kullanici.Yetki.Ad));
+    }
+
+    /// <summary>
+    /// E-posta doğrulama kodunu (yeniden) gönderir. Aynı kişiye 60 saniyede bir ve 24 saatte en fazla 5 kod gider;
+    /// fazlasında 429 ve Retry-After döner.
+    /// </summary>
+    [Authorize]
+    [HttpPost("dogrulama-kodu-gonder")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> DogrulamaKoduGonder()
+    {
+        var kullanici = await GirisYapanKullanici(izle: false);
+        if (kullanici is null)
+        {
+            return Unauthorized();
+        }
+
+        if (kullanici.EpostaDogrulandi)
+        {
+            return Conflict(new { mesaj = "E-postan zaten doğrulanmış." });
+        }
+
+        return GonderimYaniti(await kodServisi.GonderAsync(kullanici, KodAmaci.EpostaDogrulama));
+    }
+
+    /// <summary>
+    /// E-postaya gelen kodu kontrol eder. Doğruysa e-posta doğrulanmış olur ve yeni token'lar döner
+    /// (yeni erişim token'ında eposta_dogrulandi = true).
+    /// </summary>
+    [Authorize]
+    [HttpPost("eposta-dogrula")]
+    [ProducesResponseType<TokenYaniti>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TokenYaniti>> EpostaDogrula(EpostaDogrulaIstegi istek)
+    {
+        var kullanici = await GirisYapanKullanici(izle: true);
+        if (kullanici is null)
+        {
+            return Unauthorized();
+        }
+
+        // Zaten doğrulanmışsa (ör. başka bir telefondan) güncel token'lar verilir.
+        if (!kullanici.EpostaDogrulandi)
+        {
+            var sonuc = await kodServisi.KontrolEtAsync(kullanici.KullaniciId, KodAmaci.EpostaDogrulama, istek.Kod);
+            if (sonuc.Durum != KodDurumu.Dogru)
+            {
+                return BadRequest(new { mesaj = KodHataMesaji(sonuc) });
+            }
+
+            kullanici.EpostaDogrulandi = true;
+        }
+
+        // OturumAc, EpostaDogrulandi değişikliğini de kaydeder.
+        return Ok(await OturumAc(kullanici, kullanici.Yetki.Ad));
+    }
+
+    /// <summary>
+    /// "Şifremi unuttum": e-posta kayıtlıysa şifre sıfırlama kodu gönderir. E-posta kayıtlı olsun olmasın yanıt
+    /// 204'tür; böylece bir e-postanın kayıtlı olup olmadığı bu uçtan öğrenilemez. Yalnızca sunucunun
+    /// 10 dakikalık e-posta sınırı doluysa herkese 503 ve Retry-After döner.
+    /// </summary>
+    [HttpPost("sifre-sifirlama-kodu")]
+    [EnableRateLimiting(HizSiniri.Kimlik)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> SifreSifirlamaKodu(SifreSifirlamaKoduIstegi istek)
+    {
+        // Pencere kontrolü kullanıcı aranmadan yapılır: yanıt e-postanın kayıtlı olup olmadığına bağlı olmasın.
+        if (await kodServisi.PencereBeklemesiAsync() is int bekle)
+        {
+            return GonderimYaniti(new GonderimSonucu(GonderimDurumu.GenelSinir, bekle));
+        }
+
+        var email = EpostaDuzenle(istek.Email);
+        var kullanici = await db.Kullanici.AsNoTracking().SingleOrDefaultAsync(k => k.Email == email);
+        if (kullanici is not null)
+        {
+            var gonderim = await kodServisi.GonderAsync(kullanici, KodAmaci.SifreSifirlama);
+            if (gonderim.Durum != GonderimDurumu.Gonderildi)
+            {
+                logger.LogInformation("Şifre sıfırlama kodu gönderilmedi ({Durum}). Kullanıcı: {KullaniciId}",
+                    gonderim.Durum, kullanici.KullaniciId);
+            }
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Kodla yeni şifre belirler. Telefonlardaki bütün oturumlar kapanır, bu telefona yeni token'lar döner.
+    /// Kod e-postaya geldiği için e-posta da doğrulanmış sayılır.
+    /// </summary>
+    [HttpPost("sifre-sifirla")]
+    [EnableRateLimiting(HizSiniri.Kimlik)]
+    [ProducesResponseType<TokenYaniti>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<TokenYaniti>> SifreSifirla(SifreSifirlaIstegi istek)
+    {
+        var email = EpostaDuzenle(istek.Email);
+        var kullanici = await db.Kullanici
+            .Include(k => k.Yetki)
+            .SingleOrDefaultAsync(k => k.Email == email);
+        if (kullanici is null)
+        {
+            return BadRequest(new { mesaj = GecersizSifirlamaKoduMesaji });
+        }
+
+        var sonuc = await kodServisi.KontrolEtAsync(kullanici.KullaniciId, KodAmaci.SifreSifirlama, istek.Kod);
+        if (sonuc.Durum != KodDurumu.Dogru)
+        {
+            return BadRequest(new { mesaj = GecersizSifirlamaKoduMesaji });
+        }
+
+        var (salt, ozet) = PasswordHelper.Uret(istek.YeniSifre);
+        kullanici.SifreSalt = salt;
+        kullanici.SifreHash = ozet;
+        kullanici.EpostaDogrulandi = true;
+
+        // Şifreyi başkası biliyor olabilir: açık oturumların hepsi kapanır.
+        await OturumlariKapat(kullanici.KullaniciId);
+        return Ok(await OturumAc(kullanici, kullanici.Yetki.Ad));
     }
 
     /// <summary>Erişim token'ı ve yeni bir refresh token üretir; refresh token'ın özetini veritabanına yazar.</summary>
@@ -178,7 +311,70 @@ public class AuthController(AppDbContext db, TokenService tokenService) : Contro
         return new TokenYaniti(erisimTokeni, erisimBitis, refreshToken, Yanit(kullanici, rol));
     }
 
-    private static KullaniciYaniti Yanit(Kullanici k, string rol) => new(k.KullaniciId, k.AdSoyad, k.Email, rol);
+    /// <summary>Kullanıcının iptal edilmemiş bütün refresh token'larını iptal eder.</summary>
+    private Task OturumlariKapat(int kullaniciId) => db.RefreshToken
+        .Where(r => r.KullaniciId == kullaniciId && r.IptalTarihi == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(r => r.IptalTarihi, DateTime.UtcNow));
+
+    /// <summary>Token'daki id'ye göre kullanıcı (yetkisiyle birlikte). Değiştirilecekse <paramref name="izle"/> true olmalı.</summary>
+    private async Task<Kullanici?> GirisYapanKullanici(bool izle)
+    {
+        if (User.KullaniciId() is not int kullaniciId)
+        {
+            return null;
+        }
+
+        IQueryable<Kullanici> sorgu = db.Kullanici.Include(k => k.Yetki);
+        if (!izle)
+        {
+            sorgu = sorgu.AsNoTracking();
+        }
+
+        return await sorgu.SingleOrDefaultAsync(k => k.KullaniciId == kullaniciId);
+    }
+
+    /// <summary>
+    /// Kod gönderiminin sonucunu HTTP yanıtına çevirir. Beklenecek süre biliniyorsa Retry-After başlığında ve
+    /// gövdedeki bekleSaniye'de gider; uygulama buna göre geri sayım gösterir.
+    /// </summary>
+    private IActionResult GonderimYaniti(GonderimSonucu sonuc)
+    {
+        switch (sonuc.Durum)
+        {
+            case GonderimDurumu.Gonderildi:
+                return NoContent();
+            case GonderimDurumu.Bekle:
+            case GonderimDurumu.GunlukSinir:
+                Response.Headers.RetryAfter = sonuc.BekleSaniye.ToString();
+                var mesaj = sonuc.Durum == GonderimDurumu.Bekle
+                    ? "Yeni kod istemek için biraz bekle."
+                    : "Bugün için kod isteme hakkın doldu. Daha sonra tekrar dene.";
+                return StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { mesaj, bekleSaniye = sonuc.BekleSaniye });
+            case GonderimDurumu.GenelSinir:
+                // Sunucunun 10 dakikalık sınırı: kullanıcının suçu değil, o yüzden 429 değil 503.
+                Response.Headers.RetryAfter = sonuc.BekleSaniye.ToString();
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    mesaj = "Şu an çok fazla kod isteniyor. Birkaç dakika sonra tekrar dene.",
+                    bekleSaniye = sonuc.BekleSaniye
+                });
+            default:
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { mesaj = "Şu an e-posta gönderemiyoruz. Biraz sonra tekrar dene." });
+        }
+    }
+
+    private static string KodHataMesaji(KodKontrolSonucu sonuc) => sonuc.Durum switch
+    {
+        KodDurumu.Hatali => $"Kod hatalı. {sonuc.KalanDeneme} deneme hakkın kaldı.",
+        KodDurumu.SuresiDoldu => "Kodun süresi doldu. Yeni kod iste.",
+        KodDurumu.DenemeBitti => "Çok fazla hatalı deneme yaptın. Yeni kod iste.",
+        _ => "Geçerli bir kod yok. Yeni kod iste."
+    };
+
+    private static KullaniciYaniti Yanit(Kullanici k, string rol) =>
+        new(k.KullaniciId, k.AdSoyad, k.Email, rol, k.EpostaDogrulandi);
 
     // Türkçe "I/İ" sorunu olmasın diye kültürden bağımsız küçük harf.
     private static string EpostaDuzenle(string email) => email.Trim().ToLowerInvariant();

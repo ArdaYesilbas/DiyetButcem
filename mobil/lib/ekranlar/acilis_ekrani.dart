@@ -1,13 +1,13 @@
-import 'package:diyetbutcem/ekranlar/ana_ekran.dart';
 import 'package:diyetbutcem/ekranlar/giris_ekrani.dart';
+import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:flutter/material.dart';
 
-/// Uygulama açılınca telefondaki oturumu kontrol eder:
-/// oturum geçerliyse ana ekrana, değilse giriş ekranına geçer.
+/// Uygulama açılınca telefondaki oturumu kontrol eder: oturum yoksa giriş ekranına,
+/// varsa ana ekrana geçer. E-posta henüz doğrulanmadıysa önce doğrulama ekranı açılır.
 class AcilisEkrani extends StatefulWidget {
   const AcilisEkrani({super.key});
 
@@ -31,13 +31,14 @@ class _AcilisEkraniState extends State<AcilisEkrani> {
     try {
       final kullanici = await _kimlik.mevcutKullanici();
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              kullanici == null ? const GirisEkrani() : AnaEkran(kullanici: kullanici),
-        ),
-      );
+      if (kullanici == null) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const GirisEkrani()),
+        );
+      } else {
+        oturumEkraninaGec(context, kullanici);
+      }
     } on ApiHatasi catch (hata) {
       _hataGoster(hata.mesaj);
     } catch (_) {

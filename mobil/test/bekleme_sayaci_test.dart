@@ -9,6 +9,14 @@ void main() {
     );
   });
 
+  test('süre butonda kısa yazılır', () {
+    expect(sureYaz(42), '42 sn');
+    expect(sureYaz(119), '119 sn');
+    expect(sureYaz(120), '2 dk');
+    expect(sureYaz(301), '6 dk');
+    expect(sureYaz(7200), '2 sa');
+  });
+
   test('sayaç başlayınca bekliyor, kapatılınca durur', () {
     var degisiklik = 0;
     final sayac = BeklemeSayaci(() => degisiklik++);

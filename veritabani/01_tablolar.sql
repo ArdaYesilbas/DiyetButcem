@@ -240,9 +240,9 @@ GO
 
 /*
     Baştan kurmak gerekirse (TÜM VERİ SİLİNİR, hostingde dikkat!) aşağıdaki satırları
-    seçip çalıştır, sonra bu dosyayı ve 02_temel_veri.sql'i yeniden çalıştır:
+    seçip çalıştır, sonra bu dosyayı ve ardından 02, 03... scriptlerini sırayla yeniden çalıştır:
 
-    DROP TABLE IF EXISTS dbo.PlanKalemi, dbo.DiyetPlani, dbo.ListeKalemi, dbo.DiyetListesi,
+    DROP TABLE IF EXISTS dbo.DogrulamaKodu, dbo.PlanKalemi, dbo.DiyetPlani, dbo.ListeKalemi, dbo.DiyetListesi,
         dbo.KullaniciSevmedigi, dbo.KullaniciAlerjen, dbo.BesinAlerjen, dbo.Alerjen,
         dbo.BesinOlcu, dbo.Besin, dbo.BesinGrubu, dbo.KullaniciTercih, dbo.RefreshToken,
         dbo.Kullanici, dbo.Yetki;

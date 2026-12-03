@@ -2,7 +2,7 @@
     DiyetBütçem: temel veriler (roller, besin grupları, 14 alerjen)
 
     01_tablolar.sql'den sonra, aynı veritabanı seçiliyken bir kez çalıştırılır.
-    Besinler (değerleri ve fiyatlarıyla) ayrı bir dosyada gelecek: 03_besinler.sql.
+    Sonra 03_eposta_dogrulama.sql çalıştırılır. Besinler (değerleri ve fiyatlarıyla) ayrı bir dosyada gelecek.
 */
 
 SET NOCOUNT ON;

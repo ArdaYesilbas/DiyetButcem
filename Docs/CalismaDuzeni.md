@@ -59,8 +59,9 @@ Mesajlar Türkçe yazılır, commit'ler Arda'nın adıyla atılır.
 
 ## Gizli bilgiler
 
-- Bağlantı dizesi, sunucunun JWT anahtarı ve LLM anahtarı yalnızca `api/appsettings.Local.json` (yerel) ve
-  `api/appsettings.Production.json` (sunucu) dosyalarında durur. İkisi de `.gitignore` içindedir.
+- Bağlantı dizesi, sunucunun JWT anahtarı, e-posta hesabının (`noreply@`) şifresi ve LLM anahtarı yalnızca
+  `api/appsettings.Local.json` (yerel) ve `api/appsettings.Production.json` (sunucu) dosyalarında durur. İkisi de
+  `.gitignore` içindedir.
 - `api/appsettings.Development.json`'daki JWT anahtarı yalnızca bilgisayarda geliştirme içindir. `GELISTIRME-` ile
   başlar ve API sunucuda (Development dışındaki ortamlarda) bu anahtarla başlamayı reddeder.
 - Android imza anahtarı (`.jks`) ve `mobil/android/key.properties` depoya girmez; yedeği Arda'da durur.

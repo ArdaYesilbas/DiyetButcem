@@ -1,6 +1,7 @@
 import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
-import 'package:diyetbutcem/ekranlar/ana_ekran.dart';
 import 'package:diyetbutcem/ekranlar/kayit_ekrani.dart';
+import 'package:diyetbutcem/ekranlar/sifremi_unuttum_ekrani.dart';
+import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
@@ -57,16 +58,11 @@ class _GirisEkraniState extends State<GirisEkrani> {
         sifre: _sifre.text,
       );
       if (!mounted) return;
-      // Geri tuşuyla giriş ekranına dönülmesin diye önceki ekranlar kaldırılır.
-      Navigator.pushAndRemoveUntil(
+      // E-postası doğrulanmamışsa önce doğrulama ekranı açılır; kod kendiliğinden gönderilmez.
+      oturumEkraninaGec(
         context,
-        MaterialPageRoute(
-          builder: (_) => AnaEkran(
-            kullanici: kullanici,
-            karsilamaMesaji: 'Tekrar hoş geldin, ${kullanici.ad}!',
-          ),
-        ),
-        (_) => false,
+        kullanici,
+        karsilamaMesaji: 'Tekrar hoş geldin, ${kullanici.ad}!',
       );
     } on ApiHatasi catch (hata) {
       final bekle = hata.bekleSaniye;
@@ -83,6 +79,13 @@ class _GirisEkraniState extends State<GirisEkrani> {
       _hal = EkranHali.hata;
       _hataMesaji = mesaj;
     });
+  }
+
+  void _sifremiUnuttumEkraninaGit() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SifremiUnuttumEkrani(email: _eposta.text.trim())),
+    );
   }
 
   void _kayitEkraninaGit() {
@@ -148,8 +151,15 @@ class _GirisEkraniState extends State<GirisEkrani> {
                         (deger == null || deger.isEmpty) ? 'Şifre gerekli.' : null,
                     onFieldSubmitted: (_) => _girisYap(),
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: yukleniyor ? null : _sifremiUnuttumEkraninaGit,
+                      child: const Text('Şifremi unuttum'),
+                    ),
+                  ),
                   if (_hal == EkranHali.hata) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     HataKutusu(
                       mesaj: bekliyor ? bekleMesaji(_bekleme.kalanSaniye) : _hataMesaji,
                     ),
