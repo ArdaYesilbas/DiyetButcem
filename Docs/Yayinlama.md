@@ -4,7 +4,8 @@ Bu rehber .NET 10 API'yi Turkticaret'teki Windows Plesk hosting'e yüklemeyi anl
 bir kez yapılır. Kod değiştikçe yalnızca 4. ve 8. bölümler tekrarlanır.
 
 **Durum:** API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında. Aşağıdaki adımlar o gün
-gerçekten izlenen adımlardır. 4 Aralık 2026'da e-posta doğrulama, şifremi unuttum ve profil sürümü yüklendi (9. bölüm).
+gerçekten izlenen adımlardır. 4 Aralık 2026'da e-posta doğrulama, şifremi unuttum ve profil sürümü (9. bölüm),
+aynı gün akşam besin veritabanı ve "sevmediğin besinler" sürümü yüklendi (10. bölüm).
 
 Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kurulum.md`, 7. bölüm).
 
@@ -250,9 +251,12 @@ bu yüzden scripti önce çalıştırmak güvenlidir.
 1. **Veritabanı:** SSMS'te sunucudaki veritabanına (`ard126silbcomtr_diyetbutcem`) bağlan, onu seç ve
    `veritabani\04_besinler.sql`'i çalıştır. Sonuçta `Besin` 140, `FiyatliBesin` 123 görünmeli.
    Aynı scripti bilgisayardaki `DiyetButcemDb`'de de çalıştır (`Docs/Kurulum.md`, 9. bölüm).
-2. **Yükle:** 4. bölümdeki komutlarla yeni `api.zip`'i hazırla, 8. bölümdeki gibi yükle.
-3. **Dene:** `https://api.ardayesilbas.com.tr/api/durum` açılmalı. Emülatörde `flutter run`, **Profil** sekmesinde
-   **Sevmediğin besinler**: liste gelmeli, kaydedince profilde görünmeli.
+2. **Yükle:** 4. bölümdeki komutlarla yeni `api.zip`'i hazırla, 8. bölümdeki gibi yükle. Bu sürümde paket
+   değişmediği için yalnızca `DiyetButcemApi.dll` ve `DiyetButcemApi.pdb`'yi içeren küçük bir zip de yeter
+   (4 Aralık'ta böyle yüklendi: 84 KB).
+3. **Dene:** `https://api.ardayesilbas.com.tr/api/durum` açılmalı; `/api/besinler` girişsiz açılınca 401 vermeli
+   (404 veriyorsa eski sürüm çalışıyor). Emülatörde `flutter run`, **Profil** sekmesinde **Sevmediğin besinler**:
+   liste gelmeli, kaydedince profilde görünmeli.
 
 Fiyatlar güncellenince yalnızca 1. adım tekrarlanır (`veritabani/kaynak/README.md`, "Fiyatları güncellemek");
 API'yi yeniden yüklemek gerekmez.
