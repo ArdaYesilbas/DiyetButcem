@@ -33,6 +33,8 @@ public partial class Besin
 
     public bool Aktif { get; set; }
 
+    public string? Kaynak { get; set; }
+
     public virtual BesinGrubu BesinGrubu { get; set; } = null!;
 
     public virtual ICollection<BesinOlcu> BesinOlcu { get; set; } = new List<BesinOlcu>();

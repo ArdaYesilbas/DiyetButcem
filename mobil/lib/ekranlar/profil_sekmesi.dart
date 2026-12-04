@@ -1,5 +1,7 @@
+import 'package:diyetbutcem/bilesenler/veri_kaynaklari.dart';
 import 'package:diyetbutcem/ekranlar/alerjen_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/profil_duzenle_ekrani.dart';
+import 'package:diyetbutcem/ekranlar/sevmediklerim_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/modeller/kullanici.dart';
 import 'package:diyetbutcem/modeller/profil.dart';
@@ -11,7 +13,7 @@ import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:diyetbutcem/yardimcilar/para.dart';
 import 'package:flutter/material.dart';
 
-/// Ana ekrandaki Profil sekmesi: hesap bilgileri, bütçe ve dönem, alerjiler, çıkış.
+/// Ana ekrandaki Profil sekmesi: hesap bilgileri, bütçe ve dönem, alerjiler, sevmediği besinler, çıkış.
 /// Bilgiler her açılışta sunucudan okunur; aşağı çekince yenilenir.
 class ProfilSekmesi extends StatefulWidget {
   const ProfilSekmesi({super.key, required this.kullanici, required this.adSoyadDegisti});
@@ -98,6 +100,16 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
     _guncellendi(yeni, 'Alerji bilgilerin kaydedildi.');
   }
 
+  Future<void> _sevmedikleriDuzenle() async {
+    final profil = _profil;
+    if (profil == null) return;
+    final yeni = await Navigator.push<Profil>(
+      context,
+      MaterialPageRoute(builder: (_) => SevmediklerimEkrani(profil: profil)),
+    );
+    _guncellendi(yeni, 'Sevmediğin besinler kaydedildi.');
+  }
+
   /// Düzenleme ekranı kaydedip döndüyse yeni bilgileri gösterir; vazgeçildiyse (null) bir şey yapmaz.
   void _guncellendi(Profil? yeni, String mesaj) {
     if (yeni == null || !mounted) return;
@@ -149,6 +161,9 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
     final alerjiMetni = profil.alerjenler.isEmpty
         ? 'Alerji belirtmedin.'
         : profil.alerjenler.map((a) => a.ad).join(', ');
+    final sevmedikMetni = profil.sevmedikler.isEmpty
+        ? 'Seçmedin. Seçtiğin besinler planına girmez.'
+        : profil.sevmedikler.map((b) => b.ad).join(', ');
 
     return RefreshIndicator(
       onRefresh: _yukle,
@@ -191,11 +206,20 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
             trailing: const Icon(Icons.edit_outlined),
             onTap: _alerjileriDuzenle,
           ),
-          const ListTile(
-            leading: Icon(Icons.thumb_down_alt_outlined),
-            title: Text('Sevmediğin besinler'),
-            subtitle: Text('Besin listesi eklenince buradan seçeceksin.'),
-            enabled: false,
+          ListTile(
+            leading: const Icon(Icons.thumb_down_alt_outlined),
+            title: const Text('Sevmediğin besinler'),
+            subtitle: Text(sevmedikMetni, maxLines: 3, overflow: TextOverflow.ellipsis),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: _sevmedikleriDuzenle,
+          ),
+          const Divider(height: 32),
+          const _Baslik('Hakkında'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('Veri kaynakları'),
+            subtitle: const Text('Besin değerleri ve fiyatlar nereden geliyor?'),
+            onTap: () => veriKaynaklariniGoster(context),
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(

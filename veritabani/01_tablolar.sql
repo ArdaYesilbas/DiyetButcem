@@ -82,7 +82,8 @@ CREATE TABLE dbo.BesinGrubu (
 );
 GO
 
--- Besin değerleri 100 g başına (TürKomp). Fiyat bir paket içindir: gram maliyeti = PaketFiyat / PaketGram.
+-- Besin değerleri 100 g başına (TürKomp ve USDA; 04_besinler.sql Kaynak kolonunu ekler).
+-- Fiyat bir paket içindir: gram maliyeti = PaketFiyat / PaketGram (PaketGram yenilebilir gramdır).
 CREATE TABLE dbo.Besin (
     BesinId INT IDENTITY (1, 1) NOT NULL CONSTRAINT PK_Besin PRIMARY KEY,
     Ad NVARCHAR(100) NOT NULL CONSTRAINT UQ_Besin_Ad UNIQUE,

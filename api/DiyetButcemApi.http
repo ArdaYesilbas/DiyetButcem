@@ -106,3 +106,28 @@ Content-Type: application/json
   "alerjenIdleri": [1, 7],
   "acikRiza": true
 }
+
+### Besinler: hepsi, Türkçe alfabe sırasıyla (04_besinler.sql çalışmış olmalı)
+GET {{taban}}/api/besinler
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Besin ara: harf farkı gözetilmez ("cilek" Çilek'i, "sut" Süt'ü bulur), adı sözcükle başlayanlar önce
+GET {{taban}}/api/besinler?ara=sut
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Bir gruptaki besinler (grupId için önce gruplar)
+GET {{taban}}/api/besinler?grupId=6
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Besin grupları ve her gruptaki besin sayısı
+GET {{taban}}/api/besinler/gruplar
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Sevmediğim besinler: listenin yeni hâli (boş liste hepsini kaldırır); profil döner
+PUT {{taban}}/api/profil/sevmediklerim
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "besinIdleri": [72, 74]
+}

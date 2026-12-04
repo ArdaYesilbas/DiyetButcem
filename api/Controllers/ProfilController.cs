@@ -1,4 +1,4 @@
-// [PROFİL KODU] Ad soyad, bütçe, dönem ve alerjiler. Yalnızca e-postasını doğrulamış kullanıcılar kullanabilir.
+// [PROFİL KODU] Ad soyad, bütçe, dönem, alerjiler ve sevmediği besinler. Yalnızca e-postasını doğrulamış kullanıcılar kullanabilir.
 using DiyetButcemApi.Data;
 using DiyetButcemApi.DTOs;
 using DiyetButcemApi.Helpers;
@@ -92,6 +92,40 @@ public class ProfilController(AppDbContext db) : ControllerBase
         return Ok(Yanit(kullanici));
     }
 
+    /// <summary>
+    /// Sevmediği besinleri verilen listeyle değiştirir; planlarda bu besinler önerilmez.
+    /// Listede kalan besinlerin eklenme tarihi korunur.
+    /// </summary>
+    [HttpPut("sevmediklerim")]
+    [ProducesResponseType<ProfilYaniti>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ProfilYaniti>> SevmedikleriGuncelle(SevmedikGuncelleIstegi istek)
+    {
+        var idler = istek.BesinIdleri.Distinct().ToList();
+        var bulunan = await db.Besin.CountAsync(b => b.Aktif && idler.Contains(b.BesinId));
+        if (bulunan != idler.Count)
+        {
+            return BadRequest(new { mesaj = "Listede olmayan bir besin seçildi. Sayfayı yenileyip tekrar dene." });
+        }
+
+        if (User.KullaniciId() is not int kullaniciId)
+        {
+            return Unauthorized();
+        }
+
+        var mevcut = await db.KullaniciSevmedigi.Where(s => s.KullaniciId == kullaniciId).ToListAsync();
+        db.KullaniciSevmedigi.RemoveRange(mevcut.Where(s => !idler.Contains(s.BesinId)));
+        var kalanlar = mevcut.Select(s => s.BesinId).ToHashSet();
+        // EklenmeTarihi verilmez: veritabanı varsayılanı (SYSUTCDATETIME) yazar.
+        db.KullaniciSevmedigi.AddRange(idler
+            .Where(id => !kalanlar.Contains(id))
+            .Select(id => new KullaniciSevmedigi { KullaniciId = kullaniciId, BesinId = id }));
+        await db.SaveChangesAsync();
+
+        var kullanici = await ProfilYukle(izle: false);
+        return kullanici is null ? Unauthorized() : Ok(Yanit(kullanici));
+    }
+
     private async Task<Kullanici?> ProfilYukle(bool izle)
     {
         if (User.KullaniciId() is not int kullaniciId)
@@ -101,7 +135,9 @@ public class ProfilController(AppDbContext db) : ControllerBase
 
         IQueryable<Kullanici> sorgu = db.Kullanici
             .Include(k => k.KullaniciTercih)
-            .Include(k => k.Alerjen);
+            .Include(k => k.Alerjen)
+            .Include(k => k.KullaniciSevmedigi).ThenInclude(s => s.Besin).ThenInclude(b => b.BesinGrubu)
+            .AsSplitQuery();
         if (!izle)
         {
             sorgu = sorgu.AsNoTracking();
@@ -126,6 +162,11 @@ public class ProfilController(AppDbContext db) : ControllerBase
             k.Alerjen
                 .OrderBy(a => a.Ad, Siralama.Turkce)
                 .Select(a => new AlerjenYaniti(a.AlerjenId, a.Ad))
+                .ToList(),
+            k.KullaniciSevmedigi
+                .Select(s => s.Besin)
+                .OrderBy(b => b.Ad, Siralama.Turkce)
+                .Select(b => new BesinOzetYaniti(b.BesinId, b.Ad, b.BesinGrubu.Ad))
                 .ToList());
     }
 }

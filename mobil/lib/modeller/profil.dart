@@ -1,3 +1,5 @@
+import 'package:diyetbutcem/modeller/besin.dart';
+
 /// Alerjen (API'deki AlerjenYaniti). Gıda etiketlerinde belirtilmesi zorunlu 14 alerjenden biri.
 class Alerjen {
   const Alerjen({required this.alerjenId, required this.ad});
@@ -19,6 +21,7 @@ class Profil {
     required this.donem,
     required this.alerjiOnayi,
     required this.alerjenler,
+    required this.sevmedikler,
   });
 
   factory Profil.fromJson(Map<String, dynamic> json) {
@@ -32,6 +35,11 @@ class Profil {
       alerjenler: [
         for (final alerjen in json['alerjenler'] as List<dynamic>)
           Alerjen.fromJson(alerjen as Map<String, dynamic>),
+      ],
+      sevmedikler: [
+        // Eski sürüm API bu alanı göndermez: boş liste sayılır.
+        for (final besin in json['sevmedikler'] as List<dynamic>? ?? const [])
+          BesinOzet.fromJson(besin as Map<String, dynamic>),
       ],
     );
   }
@@ -49,6 +57,9 @@ class Profil {
   final bool alerjiOnayi;
 
   final List<Alerjen> alerjenler;
+
+  /// Planlarda önerilmeyecek besinler, Türkçe alfabe sırasıyla.
+  final List<BesinOzet> sevmedikler;
 
   bool get aylik => donem == 'Ay';
 }

@@ -1,7 +1,7 @@
 import 'package:diyetbutcem/modeller/profil.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 
-/// Profil: ad soyad, bütçe, dönem ve alerjiler.
+/// Profil: ad soyad, bütçe, dönem, alerjiler ve sevmediği besinler.
 class ProfilServisi {
   final ApiIstemci _api = ApiIstemci.ornek;
 
@@ -36,6 +36,12 @@ class ProfilServisi {
       '/api/profil/alerjenler',
       govde: {'alerjenIdleri': alerjenIdleri, 'acikRiza': acikRiza},
     );
+    return Profil.fromJson(veri as Map<String, dynamic>);
+  }
+
+  /// Sevmediği besinleri verilen listeyle değiştirir; boş liste hepsini kaldırır.
+  Future<Profil> sevmedikleriKaydet(List<int> besinIdleri) async {
+    final veri = await _api.put('/api/profil/sevmediklerim', govde: {'besinIdleri': besinIdleri});
     return Profil.fromJson(veri as Map<String, dynamic>);
   }
 }

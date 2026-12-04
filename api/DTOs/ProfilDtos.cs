@@ -1,4 +1,4 @@
-// [PROFİL DTO'LARI] Profil (bütçe, dönem, alerjiler) uçlarının istek ve yanıt şekilleri.
+// [PROFİL DTO'LARI] Profil (bütçe, dönem, alerjiler, sevmediği besinler) uçlarının istek ve yanıt şekilleri.
 using System.ComponentModel.DataAnnotations;
 
 namespace DiyetButcemApi.DTOs;
@@ -8,6 +8,7 @@ public record AlerjenYaniti(int AlerjenId, string Ad);
 /// <summary>
 /// Profil ekranının bütün bilgisi. Butce null ise kullanıcı henüz bütçe girmemiştir.
 /// AlerjiOnayi: kullanıcı alerji bilgisinin saklanmasına açık rıza vermiş mi (KVKK, sağlık verisi).
+/// Sevmedikler: planlarda önerilmeyecek besinler, Türkçe alfabe sırasıyla.
 /// </summary>
 public record ProfilYaniti(
     string AdSoyad,
@@ -15,7 +16,8 @@ public record ProfilYaniti(
     decimal? Butce,
     string Donem,
     bool AlerjiOnayi,
-    IReadOnlyList<AlerjenYaniti> Alerjenler);
+    IReadOnlyList<AlerjenYaniti> Alerjenler,
+    IReadOnlyList<BesinOzetYaniti> Sevmedikler);
 
 public class ProfilGuncelleIstegi
 {

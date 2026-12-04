@@ -28,7 +28,8 @@ GitHub Desktop kullanıyorsan: **File > Clone repository > URL**.
    `DiyetButcemDb`'yi seç ve **Execute** (F5). Alttaki mesajlarda hata olmamalı.
 4. Aynısını `veritabani\02_temel_veri.sql` için yap.
 5. Aynısını `veritabani\03_eposta_dogrulama.sql` için yap. Sonuçtaki iki sütun da `1` yazmalı.
-6. Kontrol: `SELECT * FROM dbo.Alerjen;` 14 satır döndürmeli.
+6. Aynısını `veritabani\04_besinler.sql` için yap. Sonuçta en az 140 besin, 123 fiyatlı besin görünmeli.
+7. Kontrol: `SELECT * FROM dbo.Alerjen;` 14 satır döndürmeli.
 
 ## 3. API'yi bir kez çalıştır
 
@@ -269,3 +270,39 @@ dbo.DogrulamaKodu;`. Kodun kendisi hiçbir yerde yok, yalnızca `KodHash` sütun
 | "Yeni kod istemek için biraz bekle." | 60 saniye dolmadı | Butondaki geri sayımı bekle |
 | "Bugün için kod isteme hakkın doldu." | Aynı hesaba 24 saatte 5 kod gitti | Bilgisayarda deniyorsan SSMS'te `DELETE FROM dbo.DogrulamaKodu;` ile sıfırla (sunucuda yapma) |
 | Profilde "Bu işlem için yetkin yok." | Hesabın e-postası doğrulanmamış | Çıkış yapıp tekrar gir, doğrulama ekranında kodu gir |
+
+## 9. Besinleri ve "sevmediğin besinler"i dene
+
+Önce Android Studio'da **Git > Pull** ile son kodu al.
+
+### Veritabanı
+
+SSMS'te bilgisayardaki `DiyetButcemDb` seçiliyken `veritabani\04_besinler.sql` dosyasını aç ve çalıştır (F5).
+Sonuçta `Besin` 140, `FiyatliBesin` 123, `Olcu` 194, `AlerjenBagi` 50 görünmeli. Script tekrar çalışırsa bir şey
+bozulmaz: besinleri ada göre günceller, kullanıcıların seçimlerine dokunmaz.
+
+Bu script `Besin` tablosuna `Kaynak` sütununu ve "Şeker ve tatlılar" grubunu ekler, sonra 140 besini ev ölçüleri,
+alerjenleri ve fiyatlarıyla yazar. Değerlerin ve fiyatların nereden geldiği: `veritabani/kaynak/README.md`;
+besinlerin tamamını Excel'de görmek için `veritabani/kaynak/besinler.csv`. Scaffold'u yeniden çalıştırmak
+gerekmiyor: `Models/Besin.cs`'e eklenen `Kaynak` özelliği scaffold'un üreteceğiyle aynı.
+
+### API ve uygulama
+
+1. `api` klasöründe `dotnet run`.
+2. `mobil` klasöründe `flutter run --dart-define=API_TABAN=http://10.0.2.2:5000`.
+3. **Profil** sekmesinde **Sevmediğin besinler**'e dokun. Besin listesi gelir; üstteki gruplarla süz
+   (ör. **Sebze**), ya da arama kutusuna yaz. Arama Türkçe harf farkı gözetmez: `cilek` Çilek'i, `sut` Süt'ü bulur.
+4. Birkaç besin işaretle; seçtiklerin üstte çip olarak görünür, çipteki çarpıyla çıkarılır. **Kaydet (3)**.
+   Profilde "Brokoli, Ciğer..." gibi seçtiklerin listelenmeli.
+5. **Veri kaynakları**'na dokun: TürKomp, USDA ve marketfiyati.org.tr yazmalı.
+6. `mobil` klasöründe `flutter analyze` ve `flutter test`: `No issues found!` ve `All tests passed!`.
+
+İstersen `api/DiyetButcemApi.http` dosyasındaki besin isteklerini de dene (`/api/besinler?ara=sut`).
+
+### Sık hatalar
+
+| Ne oldu | Neden | Çözüm |
+| --- | --- | --- |
+| API'de `Invalid column name 'Kaynak'` | 04 scripti bu veritabanında çalışmamış | Bu bölümün "Veritabanı" adımı |
+| Sevmediğin besinler ekranında liste boş | Besinler yüklenmemiş | 04 scriptini çalıştır |
+| SSMS'te `Besin grubu veritabanında yok` hatası | 02 scripti çalışmamış ya da yanlış veritabanı seçili | Üstteki listeden `DiyetButcemDb`'yi seç |

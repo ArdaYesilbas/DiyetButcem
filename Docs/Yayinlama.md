@@ -241,10 +241,27 @@ ayarı olmadan açılmaz; önce 1-4. adımlar, sonra yükleme.
    saniyede gelmeli (gelmezse spam klasörüne bak). Kodu gir, **Profil** sekmesinde bütçeni kaydet.
    Eski hesabınla girersen doğrulama ekranında **Kod gönder**'e bas.
 
+## 10. Besin veritabanı ve sevmediğin besinler
+
+Bu sürüm sunucuda yeni bir ayar istemez. **Sıra:** önce veritabanı, sonra paket. Yeni API `Besin.Kaynak`
+sütununu okur; script çalışmadan yüklenirse profil ve besin uçları 500 verir. Eski API yeni sütunu yok sayar,
+bu yüzden scripti önce çalıştırmak güvenlidir.
+
+1. **Veritabanı:** SSMS'te sunucudaki veritabanına (`ard126silbcomtr_diyetbutcem`) bağlan, onu seç ve
+   `veritabani\04_besinler.sql`'i çalıştır. Sonuçta `Besin` 140, `FiyatliBesin` 123 görünmeli.
+   Aynı scripti bilgisayardaki `DiyetButcemDb`'de de çalıştır (`Docs/Kurulum.md`, 9. bölüm).
+2. **Yükle:** 4. bölümdeki komutlarla yeni `api.zip`'i hazırla, 8. bölümdeki gibi yükle.
+3. **Dene:** `https://api.ardayesilbas.com.tr/api/durum` açılmalı. Emülatörde `flutter run`, **Profil** sekmesinde
+   **Sevmediğin besinler**: liste gelmeli, kaydedince profilde görünmeli.
+
+Fiyatlar güncellenince yalnızca 1. adım tekrarlanır (`veritabani/kaynak/README.md`, "Fiyatları güncellemek");
+API'yi yeniden yüklemek gerekmez.
+
 ## Sık hatalar
 
 | Ne oldu | Neden | Çözüm |
 | --- | --- | --- |
+| Profil ya da besin uçları 500, günlükte `Invalid column name 'Kaynak'` | 04 scripti sunucu veritabanında çalışmamış | 10. bölüm 1. adım |
 | HTTP 500.30, "ASP.NET Core app failed to start" | `appsettings.Production.json` yok ya da hatalı, veritabanına bağlanılamıyor | Aşağıdaki "Hata günlüğü"nü aç, ilk hatayı oku |
 | HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 4. adım: atanmış uygulama havuzunu aç |
 | HTTP 500.19 | `web.config` okunamadı | `web.config` bozulduysa paketi yeniden yükle; sürerse Turkticaret'e sor |

@@ -58,6 +58,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Ad).HasMaxLength(100);
             entity.Property(e => e.Aktif).HasDefaultValue(true, "DF_Besin_Aktif");
             entity.Property(e => e.Karb100).HasColumnType("decimal(5, 1)");
+            entity.Property(e => e.Kaynak).HasMaxLength(60);
             entity.Property(e => e.Kcal100).HasColumnType("decimal(6, 1)");
             entity.Property(e => e.PaketFiyat).HasColumnType("decimal(10, 2)");
             entity.Property(e => e.PaketGram).HasColumnType("decimal(8, 1)");

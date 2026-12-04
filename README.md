@@ -12,9 +12,10 @@ Uygulama diyetisyenin yerine geçmez. Alerji kesin yasaktır, "sevmiyorum" esnek
 ## Durum
 
 Geliştirme sürüyor. Hazır olanlar: kayıt, giriş, oturum yenileme ve çıkış; e-posta doğrulama (6 haneli kod) ve
-"şifremi unuttum"; profil (ad, bütçe, haftalık/aylık dönem, açık rızayla alerjiler). API 2 Aralık 2026'dan beri
-`https://api.ardayesilbas.com.tr` adresinde yayında (Turkticaret, Windows Plesk, SQL Server 2022). Sıradaki
-adımlar: besin veritabanı ve sevilmeyen besinler, ardından liste okuma ve plan.
+"şifremi unuttum"; profil (ad, bütçe, haftalık/aylık dönem, açık rızayla alerjiler, sevmediği besinler);
+140 besinlik veritabanı (TürKomp ve USDA değerleri, ev ölçüleri, alerjenler, marketfiyati.org.tr fiyatları).
+API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında (Turkticaret, Windows Plesk,
+SQL Server 2022). Sıradaki adımlar: diyet listesini okuma ve bütçeye göre plan.
 
 ## API uçları
 
@@ -29,10 +30,13 @@ adımlar: besin veritabanı ve sevilmeyen besinler, ardından liste okuma ve pla
 | POST | `/api/auth/eposta-dogrula` | 6 haneli kodu doğrular, yeni token'lar döner (JWT gerekli) |
 | POST | `/api/auth/sifre-sifirlama-kodu` | Şifre sıfırlama kodu gönderir; e-posta kayıtlı olsun olmasın 204 |
 | POST | `/api/auth/sifre-sifirla` | Kodla yeni şifre; bütün eski oturumlar kapanır, yeni token'lar döner |
-| GET | `/api/profil` | Ad, e-posta, bütçe, dönem, alerjiler (doğrulanmış e-posta gerekli) |
+| GET | `/api/profil` | Ad, e-posta, bütçe, dönem, alerjiler, sevmediği besinler (doğrulanmış e-posta gerekli) |
 | PUT | `/api/profil` | Ad, bütçe ve dönemi günceller |
 | PUT | `/api/profil/alerjenler` | Alerjenleri değiştirir; liste doluysa açık rıza (KVKK) zorunlu |
+| PUT | `/api/profil/sevmediklerim` | Sevmediği besinleri değiştirir; planlarda bu besinler önerilmez |
 | GET | `/api/alerjenler` | Seçilebilecek 14 alerjen |
+| GET | `/api/besinler?ara=&grupId=` | Besinler: değerler, ev ölçüleri, alerjenler, fiyat; arama Türkçe harf farkı gözetmez |
+| GET | `/api/besinler/gruplar` | Besin grupları ve besin sayıları |
 | GET | `/api/durum` | API ayakta mı |
 
 Kayıt, giriş ve şifre sıfırlama aynı IP'den dakikada toplam 10 istekle sınırlı. Kodlar 15 dakika geçerli, bir koda en
@@ -57,7 +61,9 @@ Flutter uygulaması ──HTTPS + JWT──▶ .NET 10 Web API ──EF Core─�
 
 ```
 veritabani/   01_tablolar.sql (15 tablo), 02_temel_veri.sql (roller, besin grupları, 14 alerjen),
-              03_eposta_dogrulama.sql (e-posta doğrulama ve şifre sıfırlama kodları)
+              03_eposta_dogrulama.sql (e-posta doğrulama ve şifre sıfırlama kodları),
+              04_besinler.sql (140 besin: değerler, ev ölçüleri, alerjenler, fiyatlar)
+veritabani/kaynak/  04'ü üreten script ve kaynak verileri (TürKomp, USDA, marketfiyati.org.tr)
 api/          .NET 10 Web API (controller tabanlı); Models/ ve Data/ scaffold ile üretilir
 mobil/        Flutter uygulaması (flutter create ile oluşturulur, kodu lib/ altında)
 Docs/         Kurulum.md, Yayinlama.md, CalismaDuzeni.md, SonrakiCommitMesaji.txt
@@ -77,8 +83,11 @@ Bağlantı dizesi, sunucunun JWT anahtarı, e-posta hesabının şifresi ve LLM 
 
 ## Kaynaklar
 
-- Besin değerleri: [TürKomp](https://turkomp.tarimorman.gov.tr/), ulusal gıda kompozisyon veri tabanı.
-- Fiyatlar: [Market Fiyatı](https://marketfiyati.org.tr/) sitesindeki zincir market fiyatlarından elle toplanır.
+- Besin değerleri: TürKomp, Ulusal Gıda Kompozisyon Veri Tabanı, versiyon 1.0, <https://turkomp.tarimorman.gov.tr/>
+  (Türkiye'ye özgü 26 besin; ticari olmayan kullanım) ve [USDA FoodData Central](https://fdc.nal.usda.gov/),
+  SR Legacy (diğer besinler; kamu malı).
+- Fiyatlar: [Market Fiyatı](https://marketfiyati.org.tr/) sitesindeki zincir market fiyatlarının ortancası (4 Aralık 2026).
+- Yöntem ve kaynak dosyaları: [veritabani/kaynak/README.md](veritabani/kaynak/README.md).
 - Alerjenler: Türk Gıda Kodeksi etiketleme yönetmeliğindeki 14 alerjen grubu.
 
 Mobil Uygulama Geliştirme dersinin (Arka-Yüz Yazılım Geliştirme) final projesi olarak geliştiriliyor.
