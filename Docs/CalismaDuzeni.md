@@ -59,7 +59,7 @@ Mesajlar Türkçe yazılır, commit'ler Arda'nın adıyla atılır.
 
 ## Gizli bilgiler
 
-- Bağlantı dizesi, sunucunun JWT anahtarı, e-posta hesabının (`noreply@`) şifresi ve LLM anahtarı yalnızca
+- Bağlantı dizesi, sunucunun JWT anahtarı, e-posta hesabının (`noreply@`) şifresi ve Gemini API anahtarı yalnızca
   `api/appsettings.Local.json` (yerel) ve `api/appsettings.Production.json` (sunucu) dosyalarında durur. İkisi de
   `.gitignore` içindedir.
 - `api/appsettings.Development.json`'daki JWT anahtarı yalnızca bilgisayarda geliştirme içindir. `GELISTIRME-` ile

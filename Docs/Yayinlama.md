@@ -23,6 +23,7 @@ Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kur
 | .NET | Sunucuda .NET 10 Hosting Bundle kurulu (Turkticaret desteğinin yanıtı, 2 Aralık 2026) |
 | E-posta | Kodları `noreply@ardayesilbas.com.tr` gönderir (3 Aralık 2026'da açıldı). Pakette 100 e-posta hesabı, hesap başına 250 MB. Paket 30 Kasım 2027'de biter; yenilenmezse 7 gün sonra askıya alınır, 30 gün sonra hesaplar silinir |
 | SMTP | `smtp.turkticaret.net`, port 465 (SSL), kullanıcı adı tam e-posta adresi (Turkticaret'in otomatik ayar dosyası `autoconfig.turkticaret.net`'ten) |
+| Yapay zekâ | Gemini API, ücretsiz katman (Google AI Studio). Anahtar `appsettings.Production.json`'da `YapayZeka:Anahtar`; 11. bölüm |
 | Gönderim sınırı | Hafta içi 08:00–19:00 10 dakikada 50, diğer saatlerde ve hafta sonu 10 dakikada 25 e-posta; 3 kez aşılırsa gönderen IP 60 dakika engellenir. Toplu e-posta yasak ([sözleşme](https://www.turkticaret.net/kurumsal-e-posta-sozlesmesi) md. 4.1.6–4.1.8, 4.9). API 10 dakikada en fazla 20 gönderir |
 
 Şifreler ve anahtarlar bu dosyaya, depoya ya da sohbetlere yazılmaz; yalnızca bilgisayarındaki güvenli bir notta
@@ -261,10 +262,49 @@ bu yüzden scripti önce çalıştırmak güvenlidir.
 Fiyatlar güncellenince yalnızca 1. adım tekrarlanır (`veritabani/kaynak/README.md`, "Fiyatları güncellemek");
 API'yi yeniden yüklemek gerekmez.
 
+## 11. Yapay zekâ anahtarı (Gemini, bir kez)
+
+Diyet listesinin fotoğrafını okumak için Google'ın Gemini API'si kullanılacak (4. hafta). Anahtar önceden alınıp
+sunucuya konur; kodu gelene kadar API bu bölümü okumaz, yani şimdi eklemek bir şeyi değiştirmez.
+
+1. **Anahtarı al:** <https://aistudio.google.com/apikey> adresinde Google hesabınla giriş yap. İlk girişte şartları
+   kabul et (Google AI Studio 18 yaş ve üstü içindir; hesapta yaş doğrulanmış olmalı). **API anahtarı oluştur**
+   (Create API key) → proje sorulursa varsayılan projeyi seç → anahtar görünür, **kopyala**. Kart bilgisi ya da
+   faturalandırma gerekmez; ücretsiz katman kullanılır.
+2. **Sunucuya koy:** Plesk'te `api.ardayesilbas.com.tr` → **Dosya Yöneticisi** → `appsettings.Production.json` →
+   **Kod Düzenleyicide Düzenle**. `Eposta` bölümünün kapanış `}` işaretinin arkasına virgül koy ve altına yeni
+   bölümü ekle; dosyanın son `}` işareti en sonda kalır:
+
+   ```json
+     "Eposta": {
+       ...
+       "Sifre": "..."
+     },
+     "YapayZeka": {
+       "Anahtar": "KOPYALADIĞIN_ANAHTAR"
+     }
+   }
+   ```
+
+   **Kaydet.** Virgül ya da tırnak eksik kalırsa API ayarları okuyamaz; kaydettikten sonra
+   `https://api.ardayesilbas.com.tr/api/durum` açılmalı ve uygulamada giriş yapılabilmeli.
+3. **Bilgisayara koy:** aynı bölümü `api\appsettings.Local.json`'a da ekle (bilgisayarda fotoğraf okumayı
+   denemek için). Bu dosya da git'e girmez.
+
+Kurallar:
+
+- Anahtar kimseyle paylaşılmaz; sohbete yazılmaz, ekran görüntüsünde görünmez, depoya girmez. Sızarsa AI Studio'daki
+  anahtar listesinden silinir, yenisi oluşturulur ve iki dosyaya yazılır.
+- Ücretsiz katmanda gönderilen içerik Google tarafından ürünlerini geliştirmek için kullanılabilir
+  ([fiyatlandırma sayfası](https://ai.google.dev/gemini-api/docs/pricing)). Bu yüzden uygulama fotoğrafı göndermeden
+  önce kullanıcıdan onay alacak ve listedeki adı soyadı kapatmasını isteyecek; fotoğraf sunucuda saklanmaz.
+- Sınırlar anahtar başına değil proje başınadır; günlük sınır gece yarısı (ABD Pasifik saati) sıfırlanır.
+
 ## Sık hatalar
 
 | Ne oldu | Neden | Çözüm |
 | --- | --- | --- |
+| `appsettings.Production.json`'u düzenledikten sonra giriş yapılamıyor ya da 500 | Dosyada virgül, tırnak ya da süslü parantez eksik | Kod düzenleyicide 11. bölümdeki şekle göre düzelt, kaydet |
 | Profil ya da besin uçları 500, günlükte `Invalid column name 'Kaynak'` | 04 scripti sunucu veritabanında çalışmamış | 10. bölüm 1. adım |
 | HTTP 500.30, "ASP.NET Core app failed to start" | `appsettings.Production.json` yok ya da hatalı, veritabanına bağlanılamıyor | Aşağıdaki "Hata günlüğü"nü aç, ilk hatayı oku |
 | HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 4. adım: atanmış uygulama havuzunu aç |
