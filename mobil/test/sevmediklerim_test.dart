@@ -47,11 +47,13 @@ void main() {
     // Profildeki Brokoli hem çipte hem listede seçili görünür.
     expect(find.text('Kaydet (1)'), findsOneWidget);
     expect(find.text('Brokoli'), findsNWidgets(2));
+    expect(find.text('3 besin'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'CILEK');
     await tester.pump();
     expect(find.text('Çilek'), findsOneWidget);
     expect(find.text('Süt (tam yağlı)'), findsNothing);
+    expect(find.text('1 sonuç'), findsOneWidget);
     // Arama Brokoli'yi listeden gizler; çipi durur.
     expect(find.text('Brokoli'), findsOneWidget);
 
@@ -74,6 +76,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Meyve'));
     await tester.pump();
 
+    expect(find.text('1 besin'), findsOneWidget);
     expect(find.widgetWithText(CheckboxListTile, 'Çilek'), findsOneWidget);
     expect(find.widgetWithText(CheckboxListTile, 'Süt (tam yağlı)'), findsNothing);
     expect(find.widgetWithText(CheckboxListTile, 'Brokoli'), findsNothing);

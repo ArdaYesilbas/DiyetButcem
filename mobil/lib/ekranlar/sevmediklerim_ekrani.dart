@@ -246,6 +246,13 @@ class _SevmediklerimEkraniState extends State<SevmediklerimEkrani> {
                     ],
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  _aranan.isEmpty ? '${gorunenler.length} besin' : '${gorunenler.length} sonuç',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(color: renkler.onSurfaceVariant),
+                ),
+              ),
               const Divider(height: 1),
               if (gorunenler.isEmpty)
                 Padding(
