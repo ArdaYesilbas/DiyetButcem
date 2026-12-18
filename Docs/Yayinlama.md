@@ -6,6 +6,7 @@ bir kez yapılır. Kod değiştikçe yalnızca 4. ve 8. bölümler tekrarlanır.
 **Durum:** API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr` adresinde yayında. Aşağıdaki adımlar o gün
 gerçekten izlenen adımlardır. 4 Aralık 2026'da e-posta doğrulama, şifremi unuttum ve profil sürümü (9. bölüm),
 aynı gün akşam besin veritabanı ve "sevmediğin besinler" sürümü yüklendi (10. bölüm).
+18 Aralık 2026'da Google ile giriş, diyet listesi ve plan sürümü yüklendi (12. bölüm).
 
 Başlamadan önce API'nin bilgisayarında çalıştığından emin ol (`Docs/Kurulum.md`, 7. bölüm).
 
@@ -314,6 +315,10 @@ script çalışmadan yüklenirse giriş ve profil 500 verir. Eski API bu değiş
 3. **Dene:** `/api/durum` açılmalı; `/api/listeler` ve `/api/planlar` girişsiz açılınca 401 vermeli (404 ise eski
    sürüm çalışıyor). Uygulamada Google ile giriş, fotoğraftan liste okuma ve plan oluşturma denenir
    (`Docs/Kurulum.md`, 10. bölüm).
+
+18 Aralık'ta böyle yüklendi: yalnızca `DiyetButcemApi.dll`, `DiyetButcemApi.pdb` ve `appsettings.json`'ı içeren 154 KB'lık
+bir zip. Yüklemeden sonra `/api/auth/google`'a geçersiz bir belge gönderildiğinde 401 döndü; bu, sunucunun Google'ın
+anahtar listesine ulaşabildiğini gösterir (ulaşamasaydı 503 dönerdi).
 
 Google Play'e yüklerken: Play, uygulamayı kendi anahtarıyla imzalar (Play App Signing). Play Console → **Test ve
 yayınla → Uygulama bütünlüğü → Uygulama imzalama** sayfasındaki "Uygulama imzalama anahtarı sertifikası"nın SHA-1'i,
