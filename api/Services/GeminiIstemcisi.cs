@@ -20,12 +20,16 @@ public enum GeminiDurumu
     BosYanit
 }
 
-public record GeminiSonucu(GeminiDurumu Durum, string? Metin = null, string? Model = null);
+/// <summary>Okumanın sonucu. Ayrinti: denenen modellerin sonuç kodları ("503, 429, zaman aşımı"); sorun ararken işe yarar.</summary>
+public record GeminiSonucu(GeminiDurumu Durum, string? Metin = null, string? Model = null, string? Ayrinti = null);
 
 public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger<GeminiIstemcisi> logger)
 {
-    // Bir okuma bütün modellerde en fazla bu kadar sürsün; telefondaki bekleme süresi bundan uzun.
-    private static readonly TimeSpan ToplamSure = TimeSpan.FromSeconds(75);
+    // Bir okuma bütün modellerde en fazla bu kadar sürsün; telefondaki bekleme süresi (130 sn) bundan uzun.
+    private static readonly TimeSpan ToplamSure = TimeSpan.FromSeconds(100);
+
+    // Bir model en fazla bu kadar beklenir; yanıt vermezse kalan sürede sıradaki model denenir.
+    private static readonly TimeSpan ModelBasinaSure = TimeSpan.FromSeconds(55);
 
     public async Task<GeminiSonucu> GorselOkuAsync(string talimat, byte[] gorsel, string mimeTuru, CancellationToken iptal)
     {
@@ -54,16 +58,17 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
 
         var sure = Stopwatch.StartNew();
         var kotaDoldu = false;
+        var kodlar = new List<string>();
         foreach (var model in ayarlar.Modeller)
         {
             var kalan = ToplamSure - sure.Elapsed;
-            if (kalan <= TimeSpan.FromSeconds(5))
+            if (kalan <= TimeSpan.FromSeconds(10))
             {
                 break;
             }
 
             using var zaman = CancellationTokenSource.CreateLinkedTokenSource(iptal);
-            zaman.CancelAfter(kalan);
+            zaman.CancelAfter(kalan < ModelBasinaSure ? kalan : ModelBasinaSure);
             using var istek = new HttpRequestMessage(HttpMethod.Post,
                 $"v1beta/models/{Uri.EscapeDataString(model)}:generateContent")
             {
@@ -78,13 +83,16 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
             }
             catch (OperationCanceledException) when (!iptal.IsCancellationRequested)
             {
-                logger.LogWarning("Gemini {Model} zamanında yanıt vermedi ({Saniye:0} sn).", model, sure.Elapsed.TotalSeconds);
-                return new GeminiSonucu(GeminiDurumu.Ulasilamadi);
+                kodlar.Add("zaman aşımı");
+                logger.LogWarning("Gemini {Model} zamanında yanıt vermedi ({Saniye:0} sn), sıradaki model denenecek.",
+                    model, sure.Elapsed.TotalSeconds);
+                continue;
             }
             catch (HttpRequestException ex)
             {
-                logger.LogWarning(ex, "Gemini'ye ulaşılamadı.");
-                return new GeminiSonucu(GeminiDurumu.Ulasilamadi);
+                kodlar.Add("bağlantı");
+                logger.LogWarning(ex, "Gemini {Model} için Google'a bağlanılamadı.", model);
+                continue;
             }
 
             using (yanit)
@@ -94,7 +102,7 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
                     var metin = MetniCikar(await yanit.Content.ReadAsStringAsync(iptal));
                     logger.LogInformation("Gemini {Model} {Saniye:0.0} sn'de yanıt verdi.", model, sure.Elapsed.TotalSeconds);
                     return metin is null
-                        ? new GeminiSonucu(GeminiDurumu.BosYanit, Model: model)
+                        ? new GeminiSonucu(GeminiDurumu.BosYanit, Model: model, Ayrinti: "boş yanıt")
                         : new GeminiSonucu(GeminiDurumu.Tamam, metin, model);
                 }
 
@@ -106,8 +114,10 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
                 }
 
                 var kod = yanit.StatusCode;
+                kodlar.Add(((int)kod).ToString());
                 if (kod is HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests
-                    or HttpStatusCode.InternalServerError or HttpStatusCode.ServiceUnavailable)
+                    or HttpStatusCode.InternalServerError or HttpStatusCode.ServiceUnavailable
+                    or HttpStatusCode.GatewayTimeout)
                 {
                     kotaDoldu |= kod == HttpStatusCode.TooManyRequests;
                     logger.LogWarning("Gemini {Model} {Kod} döndü, sıradaki model denenecek: {Hata}", model, (int)kod, hata);
@@ -116,11 +126,13 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
 
                 // 400 (istek hatalı), 401/403 (anahtar geçersiz ya da kapalı): başka model denemek işe yaramaz.
                 logger.LogError("Gemini {Model} {Kod} döndü: {Hata}", model, (int)kod, hata);
-                return new GeminiSonucu(GeminiDurumu.Ulasilamadi);
+                return new GeminiSonucu(GeminiDurumu.Ulasilamadi, Ayrinti: string.Join(", ", kodlar));
             }
         }
 
-        return new GeminiSonucu(kotaDoldu ? GeminiDurumu.KotaDoldu : GeminiDurumu.Ulasilamadi);
+        var ayrinti = kodlar.Count == 0 ? "süre doldu" : string.Join(", ", kodlar);
+        logger.LogWarning("Gemini okuması başarısız: {Ayrinti}", ayrinti);
+        return new GeminiSonucu(kotaDoldu ? GeminiDurumu.KotaDoldu : GeminiDurumu.Ulasilamadi, Ayrinti: ayrinti);
     }
 
     /// <summary>

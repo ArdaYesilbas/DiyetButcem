@@ -305,16 +305,22 @@ public class ListeController(
             case GeminiDurumu.Tamam:
                 break;
             case GeminiDurumu.KotaDoldu:
-                return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                    new { mesaj = "Fotoğraftan okuma şu an çok yoğun. Birkaç dakika sonra dene ya da listeyi elle gir." });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    mesaj = "Fotoğraftan okuma şu an çok yoğun. Birkaç dakika sonra dene ya da listeyi elle gir. " +
+                            $"(Ayrıntı: {sonuc.Ayrinti})"
+                });
             case GeminiDurumu.BosYanit:
                 return UnprocessableEntity(new
                 {
                     mesaj = "Bu fotoğraftan liste çıkaramadım. Listenin tamamı görünen, net bir fotoğraf çek ya da listeyi elle gir."
                 });
             default:
-                return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                    new { mesaj = "Okuma servisine şu an ulaşılamıyor. Biraz sonra dene ya da listeyi elle gir." });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                {
+                    mesaj = "Okuma servisine şu an ulaşılamıyor. Biraz sonra dene ya da listeyi elle gir. " +
+                            $"(Ayrıntı: {sonuc.Ayrinti})"
+                });
         }
 
         var okunan = ListeOkuyucu.Coz(sonuc.Metin!, besinler);

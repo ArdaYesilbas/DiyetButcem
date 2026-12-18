@@ -13,8 +13,8 @@ const String apiTaban = String.fromEnvironment(
 /// Bir isteğin yanıtı en fazla bu kadar beklenir.
 const Duration istekZamanAsimi = Duration(seconds: 20);
 
-/// Fotoğraftan liste okuma daha uzun sürer (sunucu yapay zekâyı en fazla 75 saniye bekler).
-const Duration okumaZamanAsimi = Duration(seconds: 100);
+/// Fotoğraftan liste okuma daha uzun sürer (sunucu yapay zekâyı en fazla 100 saniye bekler).
+const Duration okumaZamanAsimi = Duration(seconds: 130);
 
 /// Google ile giriş: Google Cloud'daki "Web application" türündeki OAuth istemcisinin kimliği. Gizli değildir;
 /// sunucudaki appsettings.json'da da aynısı vardır. Telefon Google'dan bu istemci için kimlik belgesi alır.
