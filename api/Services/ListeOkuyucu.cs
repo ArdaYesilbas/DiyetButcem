@@ -23,27 +23,33 @@ public static class ListeOkuyucu
 {
     public const int EnFazlaKalem = 150;
 
-    /// <summary>Gemini'ye fotoğrafla birlikte giden talimat. Besin adları eşleştirme için listelenir.</summary>
-    public static string Talimat(IEnumerable<string> besinAdlari) => $$"""
-        Bu fotoğraf bir diyetisyenin verdiği günlük diyet listesi olmalı. Listeyi oku ve yalnızca şu biçimde bir JSON nesnesi döndür:
+    /// <summary>
+    /// Gemini'ye fotoğrafla birlikte giden talimat. Besin adları eşleştirme için listelenir. Kalemler, alan adları
+    /// tekrar etmesin diye öğün öğün ve sıralı dizi olarak istenir: okumanın süresini en çok yanıtın uzunluğu belirliyor
+    /// (18 Aralık 2026: 1.872 token 44 sn sürdü), bu biçim yanıtı neredeyse yarıya indirir.
+    /// </summary>
+    public static string Talimat(IEnumerable<string> besinAdlari) => $$$"""
+        Bu fotoğraf bir diyetisyenin verdiği günlük diyet listesi olmalı. Listeyi oku ve yalnızca şu biçimde, boşluksuz tek satır bir JSON nesnesi döndür:
 
-        {"listeMi": true, "baslik": "Zayıflama listesi", "diyetTuru": null, "cokGunlu": false, "kalemler": [{"ogun": "kahvalti", "metin": "1 su bardağı süt", "besin": "Süt (yarım yağlı)", "yemek": false, "miktar": 1, "birim": "su bardağı", "gram": 200, "secenek": 0}]}
+        {"listeMi":true,"baslik":"Zayıflama listesi","diyetTuru":null,"cokGunlu":false,"ogunler":{"kahvalti":[["1 su bardağı süt","Süt (yarım yağlı)",0,1,"su bardağı",200,0]],"ogle":[["1 kase mercimek çorbası","Kırmızı mercimek",1,1,"kase",40,0]]}}
+
+        "ogunler" içindeki her kalem şu sırayla 7 değerli bir dizidir: [metin, besin, yemek, miktar, birim, gram, secenek].
 
         Kurallar:
-        1. Fotoğraf bir diyet ya da beslenme listesi değilse ya da yazılar okunamayacak kadar küçük ya da bulanıksa {"listeMi": false, "baslik": null, "diyetTuru": null, "cokGunlu": false, "kalemler": []} döndür. Okuyamadığın bir satırı asla tahminle doldurma; yalnızca açıkça okuduğun satırları yaz.
+        1. Fotoğraf bir diyet ya da beslenme listesi değilse ya da yazılar okunamayacak kadar küçük ya da bulanıksa {"listeMi":false,"baslik":null,"diyetTuru":null,"cokGunlu":false,"ogunler":{}} döndür. Okuyamadığın bir satırı asla tahminle doldurma; yalnızca açıkça okuduğun satırları yaz.
         2. "baslik": listenin başlığı varsa o, yoksa null. Kişi adı yazma.
         3. "diyetTuru": liste açıkça ketojenik, vejetaryen ya da vegan bir diyetse "Ketojenik", "Vejetaryen" ya da "Vegan"; değilse null.
-        4. "ogun": kahvaltı → "kahvalti"; sabah ara öğünü (kuşluk) → "ara1"; öğle → "ogle"; ikindi ara öğünü → "ara2"; akşam → "aksam"; gece ya da yatmadan önce → "gece". Adı belli olmayan tek bir ara öğün öğleden önceyse "ara1", sonraysa "ara2".
+        4. "ogunler" anahtarları: kahvaltı → "kahvalti"; sabah ara öğünü (kuşluk) → "ara1"; öğle → "ogle"; ikindi ara öğünü → "ara2"; akşam → "aksam"; gece ya da yatmadan önce → "gece". Adı belli olmayan tek bir ara öğün öğleden önceyse "ara1", sonraysa "ara2". Boş öğünü yazma.
         5. Her yiyecek ayrı bir kalemdir: "2 dilim ekmek + 1 kibrit kutusu peynir" iki kalemdir. Kalemleri listedeki sırayla yaz. Liste günlere ayrılmışsa (1. gün, 2. gün, Pazartesi...) yalnızca ilk günü yaz ve "cokGunlu": true ver.
-        6. "metin": kalemin listede yazdığı hâli, kısa ve aynen (en fazla 120 karakter).
-        7. "veya", "ya da" ya da "/" ile ayrılmış seçeneklerin her birini ayrı kalem olarak yaz ve aynı öğün içinde aynı "secenek" numarasını ver (ilk seçenek grubu 1, ikincisi 2). Seçeneği olmayan kalemde "secenek": 0.
-        8. "besin": kalemi aşağıdaki besin listesinden en uygun olanla eşleştir ve adını listede yazdığı gibi yaz. Tam karşılığı yoksa en yakınını seç (ör. "kepekli ekmek" için tam buğday ekmeği). Birçok besinden yapılmış bir yemeğin asıl besini listede varsa onu yaz ve "yemek": true ver (ör. "mercimek çorbası" → Kırmızı mercimek, "nohut yemeği" → Nohut, "kuru fasulye" yemeği → Kuru fasulye, "tavuk sote" → Tavuk göğsü). Asıl besini belli olmayan yemeklerde (ör. "sebze yemeği", "türlü") ve listede benzeri olmayan besinlerde null yaz. Yemek olmayan kalemlerde "yemek": false.
-        9. "miktar" ve "birim": listede yazan sayı ve ölçü. "1 su bardağı" → 1 ve "su bardağı"; "100 g" → 100 ve "g"; "yarım ekmek" → 0.5 ve "adet"; "2 yumurta" → 2 ve "adet". Sayı yoksa "miktar": null, ölçü yoksa "birim": null. Sayıları JSON sayısı olarak yaz (1.5).
-        10. "gram": listede gram ya da ml yazıyorsa o sayı; yazmıyorsa bu miktarın yaklaşık yenilebilir gramı (1 su bardağı süt ≈ 200, 1 orta elma ≈ 150, 1 ince dilim ekmek ≈ 25, 1 kibrit kutusu peynir ≈ 30, 1 yemek kaşığı zeytinyağı ≈ 10, 1 kase yoğurt ≈ 200, 4 yemek kaşığı pilav ≈ 100, 10 adet badem ≈ 12, 5 adet zeytin ≈ 20). Miktar "bol", "serbest" ya da "istediğin kadar" gibi belirsizse sebze ve yeşilliklerde 100 yaz. Yemeklerde ("yemek": true) "gram" yemeğin ağırlığı değil, porsiyondaki asıl besinin çiğ ya da kuru gramıdır (1 kase mercimek çorbası ≈ 40, 1 porsiyon nohut ya da kuru fasulye yemeği ≈ 60, 1 porsiyon tavuk sote ≈ 120). Gramı her kalem için doldur; yalnızca hiç tahmin edilemiyorsa null bırak.
+        6. metin: kalemin listede yazdığı hâli, kısa ve aynen (en fazla 120 karakter).
+        7. secenek: "veya", "ya da" ya da "/" ile ayrılmış seçeneklerin her birini ayrı kalem olarak yaz ve aynı öğün içinde aynı secenek numarasını ver (ilk seçenek grubu 1, ikincisi 2). Seçeneği olmayan kalemde 0.
+        8. besin: kalemi aşağıdaki besin listesinden en uygun olanla eşleştir ve adını listede yazdığı gibi yaz. Tam karşılığı yoksa en yakınını seç (ör. "kepekli ekmek" için tam buğday ekmeği). Birçok besinden yapılmış bir yemeğin asıl besini listede varsa onu yaz ve yemek değerini 1 yap (ör. "mercimek çorbası" → Kırmızı mercimek, "nohut yemeği" → Nohut, "kuru fasulye" yemeği → Kuru fasulye, "tavuk sote" → Tavuk göğsü). Asıl besini belli olmayan yemeklerde (ör. "sebze yemeği", "türlü") ve listede benzeri olmayan besinlerde besin null. Yemek olmayan kalemlerde yemek 0.
+        9. miktar ve birim: listede yazan sayı ve ölçü. "1 su bardağı" → 1 ve "su bardağı"; "100 g" → 100 ve "g"; "yarım ekmek" → 0.5 ve "adet"; "2 yumurta" → 2 ve "adet". Sayı yoksa miktar null, ölçü yoksa birim null. Sayıları JSON sayısı olarak yaz (1.5).
+        10. gram: listede gram ya da ml yazıyorsa o sayı; yazmıyorsa bu miktarın yaklaşık yenilebilir gramı (1 su bardağı süt ≈ 200, 1 orta elma ≈ 150, 1 ince dilim ekmek ≈ 25, 1 kibrit kutusu peynir ≈ 30, 1 yemek kaşığı zeytinyağı ≈ 10, 1 kase yoğurt ≈ 200, 4 yemek kaşığı pilav ≈ 100, 10 adet badem ≈ 12, 5 adet zeytin ≈ 20). Miktar "bol", "serbest" ya da "istediğin kadar" gibi belirsizse sebze ve yeşilliklerde 100 yaz. Yemeklerde (yemek 1) gram yemeğin ağırlığı değil, porsiyondaki asıl besinin çiğ ya da kuru gramıdır (1 kase mercimek çorbası ≈ 40, 1 porsiyon nohut ya da kuru fasulye yemeği ≈ 60, 1 porsiyon tavuk sote ≈ 120). Gramı her kalem için doldur; yalnızca hiç tahmin edilemiyorsa null bırak.
         11. Su, şekersiz çay ve kahve gibi kalorisiz içecekleri; egzersiz ve genel önerileri ("bol su için", "tuzu azaltın") kalem olarak yazma.
         12. Ad, telefon, adres gibi kişisel bilgileri hiçbir alana yazma.
 
-        Besin listesi (noktalı virgülle ayrılmış): {{string.Join("; ", besinAdlari)}}
+        Besin listesi (noktalı virgülle ayrılmış): {{{string.Join("; ", besinAdlari)}}}
         """;
 
     /// <summary>
@@ -68,7 +74,7 @@ public static class ListeOkuyucu
             var kok = belge.RootElement;
             if (kok.ValueKind != JsonValueKind.Object
                 || (kok.TryGetProperty("listeMi", out var listeMi) && listeMi.ValueKind == JsonValueKind.False)
-                || !kok.TryGetProperty("kalemler", out var kalemDizisi) || kalemDizisi.ValueKind != JsonValueKind.Array)
+                || HamKalemler(kok) is not { } hamKalemler)
             {
                 return bos;
             }
@@ -82,23 +88,22 @@ public static class ListeOkuyucu
             var kalemler = new List<ListeKalemiYaniti>();
             var yemekler = new List<string>();
             var oncekiOgun = "kahvalti";
-            foreach (var oge in kalemDizisi.EnumerateArray())
+            foreach (var oge in hamKalemler)
             {
-                if (kalemler.Count >= EnFazlaKalem || oge.ValueKind != JsonValueKind.Object)
+                if (kalemler.Count >= EnFazlaKalem)
                 {
-                    continue;
+                    break;
                 }
 
-                var ogun = OgunBul(Metin(oge, "ogun")) ?? oncekiOgun;
+                var ogun = OgunBul(oge.Ogun) ?? oncekiOgun;
                 oncekiOgun = ogun;
 
-                var besin = BesinBul(Metin(oge, "besin"), adla, besinler);
-                var miktar = Sayi(oge, "miktar") is decimal m && m is > 0 and <= 10_000 ? Math.Round(m, 2) : (decimal?)null;
-                var birim = Kisalt(Metin(oge, "birim"), 30);
-                var tahmin = Sayi(oge, "gram") is decimal g && g is >= 1 and <= 5_000 ? Math.Round(g, 1) : (decimal?)null;
+                var besin = BesinBul(oge.Besin, adla, besinler);
+                var miktar = oge.Miktar is decimal m && m is > 0 and <= 10_000 ? Math.Round(m, 2) : (decimal?)null;
+                var birim = Kisalt(oge.Birim, 30);
+                var tahmin = oge.Gram is decimal g && g is >= 1 and <= 5_000 ? Math.Round(g, 1) : (decimal?)null;
                 decimal? gram;
-                var yemek = besin is not null && oge.TryGetProperty("yemek", out var yemekMi)
-                                              && yemekMi.ValueKind == JsonValueKind.True;
+                var yemek = besin is not null && oge.Yemek;
                 if (yemek)
                 {
                     // Yemek asıl besiniyle eklenir ("1 kase mercimek çorbası" → 40 g kırmızı mercimek). Ev ölçüsü yemeği
@@ -115,13 +120,13 @@ public static class ListeOkuyucu
                         : tahmin ?? OlcuHesabi.GenelGram(miktar, birim);
                 }
 
-                var hamMetin = Kisalt(Metin(oge, "metin"), 200) ?? HamMetinYap(miktar, birim, besin?.Ad);
+                var hamMetin = Kisalt(oge.Metin, 200) ?? HamMetinYap(miktar, birim, besin?.Ad);
                 if (string.IsNullOrWhiteSpace(hamMetin))
                 {
                     continue;
                 }
 
-                var secenek = Sayi(oge, "secenek") is decimal s && s is >= 0 and <= 20 ? (byte)s : (byte)0;
+                var secenek = oge.Secenek is decimal s && s is >= 0 and <= 20 ? (byte)s : (byte)0;
                 kalemler.Add(new ListeKalemiYaniti(null, ogun, hamMetin, besin?.BesinId, besin?.Ad, miktar, birim, gram,
                     secenek, (short)kalemler.Count));
                 if (yemek)
@@ -251,13 +256,74 @@ public static class ListeOkuyucu
         };
     }
 
+    /// <summary>Modelin yazdığı bir kalem; iki biçimden de (öğün öğün dizi ya da eski nesne listesi) bu hâle gelir.</summary>
+    private sealed record HamKalem(
+        string? Ogun, string? Metin, string? Besin, bool Yemek, decimal? Miktar, string? Birim, decimal? Gram,
+        decimal? Secenek);
+
+    /// <summary>
+    /// Kalemleri okur: {"ogunler": {"kahvalti": [[metin, besin, yemek, miktar, birim, gram, secenek], ...]}} ya da
+    /// eski biçim {"kalemler": [{"ogun": ..., "metin": ...}]}. İkisi de yoksa null.
+    /// </summary>
+    private static List<HamKalem>? HamKalemler(JsonElement kok)
+    {
+        if (kok.TryGetProperty("ogunler", out var ogunler) && ogunler.ValueKind == JsonValueKind.Object)
+        {
+            var liste = new List<HamKalem>();
+            foreach (var ogun in ogunler.EnumerateObject())
+            {
+                if (ogun.Value.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (var d in ogun.Value.EnumerateArray())
+                {
+                    if (d.ValueKind != JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+
+                    var n = d.GetArrayLength();
+                    JsonElement? Al(int i) => i < n ? d[i] : null;
+                    liste.Add(new HamKalem(ogun.Name, MetinDegeri(Al(0)), MetinDegeri(Al(1)), Dogru(Al(2)),
+                        SayiDegeri(Al(3)), MetinDegeri(Al(4)), SayiDegeri(Al(5)), SayiDegeri(Al(6))));
+                }
+            }
+
+            return liste;
+        }
+
+        if (kok.TryGetProperty("kalemler", out var dizi) && dizi.ValueKind == JsonValueKind.Array)
+        {
+            return [.. dizi.EnumerateArray()
+                .Where(o => o.ValueKind == JsonValueKind.Object)
+                .Select(o => new HamKalem(Metin(o, "ogun"), Metin(o, "metin"), Metin(o, "besin"),
+                    o.TryGetProperty("yemek", out var y) && Dogru(y), Sayi(o, "miktar"), Metin(o, "birim"),
+                    Sayi(o, "gram"), Sayi(o, "secenek")))];
+        }
+
+        return null;
+    }
+
+    private static string? MetinDegeri(JsonElement? deger) =>
+        deger is { ValueKind: JsonValueKind.String } d ? d.GetString()?.Trim() : null;
+
+    /// <summary>true ya da 1 (yemek alanı).</summary>
+    private static bool Dogru(JsonElement? deger) =>
+        deger is { } d && (d.ValueKind == JsonValueKind.True
+                           || (d.ValueKind == JsonValueKind.Number && d.TryGetDecimal(out var n) && n == 1));
+
     private static string? Metin(JsonElement oge, string ad) =>
-        oge.TryGetProperty(ad, out var deger) && deger.ValueKind == JsonValueKind.String ? deger.GetString()?.Trim() : null;
+        oge.TryGetProperty(ad, out var deger) ? MetinDegeri(deger) : null;
+
+    private static decimal? Sayi(JsonElement oge, string ad) =>
+        oge.TryGetProperty(ad, out var deger) ? SayiDegeri(deger) : null;
 
     /// <summary>Sayı ya da "1,5" gibi metin olarak gelmiş sayı.</summary>
-    private static decimal? Sayi(JsonElement oge, string ad)
+    private static decimal? SayiDegeri(JsonElement? kutu)
     {
-        if (!oge.TryGetProperty(ad, out var deger))
+        if (kutu is not { } deger)
         {
             return null;
         }

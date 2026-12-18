@@ -1,6 +1,7 @@
 import 'package:diyetbutcem/ekranlar/liste_duzenle_ekrani.dart';
 import 'package:diyetbutcem/modeller/besin.dart';
 import 'package:diyetbutcem/modeller/liste.dart';
+import 'package:diyetbutcem/modeller/profil.dart';
 import 'package:diyetbutcem/servisler/liste_on_kontrolu.dart';
 import 'package:diyetbutcem/yardimcilar/bicim.dart';
 import 'package:flutter/material.dart';
@@ -139,6 +140,15 @@ void main() {
                     liste: liste,
                     uyarilar: const ['1 kalem besin listesinde bulunamadı.'],
                     besinleriGetir: () async => [_besin(7, 'Yoğurt', const [])],
+                    profilGetir: () async => const Profil(
+                      adSoyad: 'Deneme',
+                      email: 'deneme@ornek.com',
+                      butce: null,
+                      donem: 'Hafta',
+                      alerjiOnayi: false,
+                      alerjenler: [],
+                      sevmedikler: [BesinOzet(besinId: 7, ad: 'Yoğurt', grup: 'Süt ve yoğurt')],
+                    ),
                     kaydet: (yeni) async {
                       kaydedilen = yeni;
                       return yeni;
@@ -164,6 +174,8 @@ void main() {
     expect(find.textContaining('Besin seçilmedi'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Yoğurt'), 200, scrollable: kaydirma);
     expect(find.text('Yoğurt'), findsOneWidget);
+    // Sevilmeyen besin listede işaretlenir.
+    expect(find.textContaining('Sevmediğin besin: planda yerine başka besin gelir'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Listeyi kaydet'), 200, scrollable: kaydirma);
     await tester.tap(find.text('Listeyi kaydet'));

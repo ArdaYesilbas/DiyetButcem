@@ -2,9 +2,11 @@ import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
 import 'package:diyetbutcem/ekranlar/kalem_duzenle_ekrani.dart';
 import 'package:diyetbutcem/modeller/besin.dart';
 import 'package:diyetbutcem/modeller/liste.dart';
+import 'package:diyetbutcem/modeller/profil.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/besin_servisi.dart';
 import 'package:diyetbutcem/servisler/liste_servisi.dart';
+import 'package:diyetbutcem/servisler/profil_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
 import 'package:diyetbutcem/yardimcilar/bicim.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +20,7 @@ class ListeDuzenleEkrani extends StatefulWidget {
     this.uyarilar = const [],
     this.besinleriGetir,
     this.kaydet,
+    this.profilGetir,
   });
 
   /// Düzenlenecek liste. [DiyetListesi.diyetListesiId] boşsa yeni listedir (elle ya da fotoğraftan).
@@ -32,6 +35,9 @@ class ListeDuzenleEkrani extends StatefulWidget {
   /// Testlerde sunucuya gitmeden kaydetmek için. Verilmezse liste servisiyle kaydedilir.
   final Future<DiyetListesi> Function(DiyetListesi liste)? kaydet;
 
+  /// Testlerde sahte profil vermek için. Verilmezse profil sunucudan okunur (sevmediğin besinler ve alerjilerin).
+  final Future<Profil> Function()? profilGetir;
+
   @override
   State<ListeDuzenleEkrani> createState() => _ListeDuzenleEkraniState();
 }
@@ -43,6 +49,11 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
 
   List<Besin>? _besinler;
   String? _besinHatasi;
+
+  // Profildeki sevilmeyen, kesin kaçınılan besinler ve alerjenler: listede işaretlenir, planda değişir.
+  Set<int> _sevmedikIdleri = const {};
+  Set<int> _kesinIdleri = const {};
+  Set<int> _alerjenIdleri = const {};
 
   bool _degisti = false;
   bool _kaydediliyor = false;
@@ -56,12 +67,51 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
     // Fotoğraftan okunmuş liste henüz kaydedilmedi: çıkarken sorulsun.
     _degisti = _yeni && widget.liste.kalemler.isNotEmpty;
     _besinleriYukle();
+    _profiliYukle();
   }
 
   @override
   void dispose() {
     _baslik.dispose();
     super.dispose();
+  }
+
+  /// İşaretler yalnızca bilgi içindir: profil gelmezse liste yine düzenlenir.
+  Future<void> _profiliYukle() async {
+    try {
+      final profil = await (widget.profilGetir ?? ProfilServisi().getir)();
+      if (!mounted) return;
+      setState(() {
+        _sevmedikIdleri = {
+          for (final besin in profil.sevmedikler)
+            if (!besin.kesin) besin.besinId,
+        };
+        _kesinIdleri = {
+          for (final besin in profil.sevmedikler)
+            if (besin.kesin) besin.besinId,
+        };
+        _alerjenIdleri = {for (final alerjen in profil.alerjenler) alerjen.alerjenId};
+      });
+    } catch (_) {
+      // Profil okunamadı: kalemler işaretsiz görünür.
+    }
+  }
+
+  /// Planda yerine başka besin gelecek kalemin notu: kesin kaçınılan, alerjen içeren ya da sevilmeyen besin.
+  String? _planNotu(ListeKalemi kalem) {
+    final id = kalem.besinId;
+    if (id == null) return null;
+    if (_kesinIdleri.contains(id)) return 'Kesin kaçındığın besin: planda yerine başka besin gelir';
+    for (final besin in _besinler ?? const <Besin>[]) {
+      if (besin.besinId != id) continue;
+      for (final alerjen in besin.alerjenler) {
+        if (_alerjenIdleri.contains(alerjen.alerjenId)) {
+          return 'Alerjen (${alerjen.ad}): planda yerine başka besin gelir';
+        }
+      }
+    }
+    if (_sevmedikIdleri.contains(id)) return 'Sevmediğin besin: planda yerine başka besin gelir';
+    return null;
   }
 
   Future<void> _besinleriYukle() async {
@@ -342,9 +392,10 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
                 : null,
             title: Text(kalem.besinAd ?? kalem.hamMetin),
             subtitle: Text(
-              _altMetin(kalem),
+              _planNotu(kalem) == null ? _altMetin(kalem) : '${_altMetin(kalem)}\n${_planNotu(kalem)}',
               style: kalem.tamam ? null : TextStyle(color: renkler.error),
             ),
+            isThreeLine: _planNotu(kalem) != null,
             trailing: kalem.tamam
                 ? const Icon(Icons.chevron_right)
                 : Icon(Icons.error_outline, color: renkler.error),

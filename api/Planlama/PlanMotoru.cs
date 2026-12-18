@@ -102,6 +102,48 @@ public static class PlanMotoru
     private const decimal AlerjiIcinProteinPayi = 0.40m;
     private const decimal AlerjiIcinEnAzProteinPayi = 3m;
 
+    // Aynı gruptaki besinlerin birbirinin yerine geçebilen kümeleri (sadeleştirilmiş ad parçalarıyla). Bütçe için
+    // değişim yalnızca aynı alt türde yapılır: somon yerine hamsi olur, ceviz yerine tahin ya da tavuk yerine kıyma
+    // olmaz. Sıra önemlidir: ilk eşleşen alt tür alınır ("domates salçası" çeşnidir, "yulaf ezmesi" tahıldır).
+    private static readonly (string Tur, string[] Parcalar)[] AltTurler =
+    [
+        ("yag", ["zeytinyagi", "aycicek yagi", "tereyagi", "misirozu yagi", "findik yagi"]),
+        ("cesni", ["kuru sogan", "sarimsak", "salca"]),
+        ("salata", ["domates", "salatalik", "marul", "kivircik", "roka", "maydanoz", "dereotu", "taze sogan", "biber",
+            "turp", "semizotu", "nane"]),
+        ("pisirme", ["brokoli", "karnabahar", "ispanak", "kabak", "patlican", "pirasa", "taze fasulye", "bezelye",
+            "lahana", "mantar", "kereviz", "pancar", "enginar", "bamya", "havuc"]),
+        ("zeytin", ["zeytin"]),
+        ("avokado", ["avokado"]),
+        ("tahil", ["yulaf ezmesi", "bulgur", "pirinc", "makarna", "kuskus", "karabugday", "kinoa", "sehriye"]),
+        ("ekmek", ["ekmek", "ekmegi", "simit", "lavas", "bazlama", "galeta"]),
+        ("patates", ["patates"]),
+        ("ezme", ["tahin", "fistik ezmesi"]),
+        ("tohum", ["tohumu", "cekirdegi", "susam"]),
+        ("kuruyemis", ["ceviz", "badem", "findik", "fistigi", "kaju"]),
+        ("balik", ["somon", "levrek", "cipura", "hamsi", "uskumru", "ton baligi", "palamut", "sardalya", "alabalik"]),
+        ("deniz urunu", ["karides", "kalamar", "midye"]),
+        ("kanatli", ["tavuk", "hindi"]),
+        ("kirmizi et", ["dana", "kuzu", "kiyma", "kusbasi", "biftek"]),
+        ("yumurta", ["yumurta"]),
+        ("kuru meyve", ["kuru kayisi", "kuru uzum", "kuru incir", "kuru erik", "hurma"]),
+        ("yogurt", ["yogurt"]),
+        ("sut", ["sut", "kefir", "ayran"]),
+    ];
+
+    // Bütçe için hiç değiştirilmeyen alt türler: yağın türü (çiğ zeytinyağı yerine ayçiçek yağı olmaz), salata
+    // sebzeleri ve çeşniler öğünün kendisidir; zaten ucuzdur, değişince kazanç birkaç lirayı geçmez.
+    private static readonly HashSet<string> ButcedeKorunanlar = ["yag", "cesni", "salata", "avokado", "yumurta"];
+
+    // Tam tahıl: lifli tahıl yalnızca yine lifli tahılla değişir (tam buğday ekmeği yerine beyaz ekmek olmaz).
+    private static readonly string[] TamTahilParcalari =
+        ["tam bugday", "tam tahil", "kepekli", "cavdar", "yulaf", "esmer", "bulgur", "karabugday", "kinoa"];
+
+    // Bütçe değişimi en az bu kadar kazandırmalı: planın ilk maliyetinin %1'i, en az 5 TL. Birkaç liralık kazanç için
+    // diyetisyenin seçtiği besin değişmez.
+    private const decimal EnAzTasarrufPayi = 0.01m;
+    private const decimal EnAzTasarruf = 5m;
+
     // Ad benzerliğine bakılırken atlanan sözcükler ("Beyaz ekmek" ile "Beyaz peynir" aynı tür değildir).
     private static readonly HashSet<string> TurDisiSozcukler =
     [
@@ -315,6 +357,7 @@ public static class PlanMotoru
                 .ToDictionary(g => g.Key, g => g.Sum(o => o.Kalem.Gram!.Value));
             var plandakiler = _cozum.Values.Where(c => c.BesinId is not null).Select(c => c.BesinId!.Value).ToHashSet();
             var degisenler = new HashSet<int>();
+            var enAzTasarruf = Math.Max(EnAzTasarruf, toplam * EnAzTasarrufPayi);
 
             while (toplam > istek.Butce)
             {
@@ -329,8 +372,13 @@ public static class PlanMotoru
 
                     var asil = besinler[asilId];
                     var simdiki = besinler[simdikiId];
+                    if (AltTur(asil) is string korunan && ButcedeKorunanlar.Contains(korunan))
+                    {
+                        continue;
+                    }
+
                     var secilen = Adaylar(asil, ButceIcinEnCokFark, ProteinPayi, EnAzProteinPayi)
-                        .Where(a => a.BesinId != simdikiId)
+                        .Where(a => a.BesinId != simdikiId && ButceIcinUygun(asil, a))
                         .Select(a => (Besin: a, Fiyat: AsilYuzGramFiyati(asil, a)))
                         .Where(a => a.Fiyat < simdikiFiyat)
                         .OrderBy(a => AyniTur(simdiki, a.Besin) || AyniTur(asil, a.Besin) ? 0 : 1)
@@ -343,6 +391,11 @@ public static class PlanMotoru
                     }
 
                     var tasarruf = asilGram * (simdikiFiyat - secilen.Fiyat!.Value) / 100m;
+                    if (tasarruf < enAzTasarruf)
+                    {
+                        continue;
+                    }
+
                     if (enIyi is null || tasarruf > enIyi.Value.Tasarruf)
                     {
                         enIyi = (asilId, secilen.Besin, tasarruf);
@@ -404,36 +457,59 @@ public static class PlanMotoru
         }
 
         /// <summary>
-        /// Alerji ya da sevmeme yüzünden değişim: besin değerleri en yakın olan aday. Aynı besinin başka bir çeşidi
-        /// (kırmızı yerine yeşil mercimek, tam yağlı yerine yarım yağlı peynir) ancak başka aday yoksa seçilir:
-        /// sevilmeyen besinin yerine yine aynısı gelmesin.
+        /// Alerji ya da sevmeme yüzünden değişim. Sırayla: aynı alt türden besin (mercimek yerine nohut, somon yerine
+        /// hamsi), tam tahılın yerine yine tam tahıl, aynı besinin başka çeşidi değil (kırmızı yerine yeşil mercimek
+        /// ancak başka aday yoksa), sonra besin değerleri en yakın olan.
         /// </summary>
         private PlanBesini? EnYakinYedek(PlanBesini asil)
         {
-            PlanBesini? enIyi = null, enIyiCesit = null;
-            double enIyiPuan = double.MaxValue, enIyiCesitPuan = double.MaxValue;
-            foreach (var aday in Adaylar(asil, AlerjiIcinEnCokFark, AlerjiIcinProteinPayi, AlerjiIcinEnAzProteinPayi))
+            var tur = AltTur(asil);
+            var tamTahil = TamTahil(asil);
+            return Adaylar(asil, AlerjiIcinEnCokFark, AlerjiIcinProteinPayi, AlerjiIcinEnAzProteinPayi)
+                .Select(aday =>
+                {
+                    var oran = (double)KaloriOrani(asil, aday)!.Value;
+                    var puan = EnerjiFarki(asil, aday) + 0.3 * Math.Abs(Math.Log(oran));
+                    // Fiyatı bilinen besin tercih edilir; eşit puanda ucuz olan.
+                    puan += AsilYuzGramFiyati(asil, aday) is decimal fiyat ? (double)fiyat / 10_000 : 0.2;
+                    return (Aday: aday,
+                        TurFarkli: tur is not null && AltTur(aday) == tur ? 0 : 1,
+                        TahilDustu: tamTahil && !TamTahil(aday) ? 1 : 0,
+                        Cesit: AyniBesininCesidi(asil, aday) ? 1 : 0,
+                        Puan: puan);
+                })
+                .OrderBy(x => x.TurFarkli)
+                .ThenBy(x => x.TahilDustu)
+                .ThenBy(x => x.Cesit)
+                .ThenBy(x => x.Puan)
+                .Select(x => x.Aday)
+                .FirstOrDefault();
+        }
+
+        /// <summary>Bütçe için değişime uygun mu: aynı alt tür (biliniyorsa) ve tam tahıl yine tam tahılla.</summary>
+        private static bool ButceIcinUygun(PlanBesini asil, PlanBesini aday) =>
+            (AltTur(asil) is not string tur || AltTur(aday) == tur)
+            && (!TamTahil(asil) || TamTahil(aday));
+
+        /// <summary>Besinin alt türü (AltTurler); tanınmıyorsa null ve yalnızca grubuna bakılır.</summary>
+        private static string? AltTur(PlanBesini b)
+        {
+            var ad = Helpers.Arama.Sadelestir(b.Ad);
+            foreach (var (tur, parcalar) in AltTurler)
             {
-                var oran = (double)KaloriOrani(asil, aday)!.Value;
-                var puan = EnerjiFarki(asil, aday) + 0.3 * Math.Abs(Math.Log(oran));
-                // Fiyatı bilinen besin tercih edilir; eşit puanda ucuz olan.
-                puan += AsilYuzGramFiyati(asil, aday) is decimal fiyat ? (double)fiyat / 10_000 : 0.2;
-                if (AyniBesininCesidi(asil, aday))
+                if (parcalar.Any(ad.Contains))
                 {
-                    if (puan < enIyiCesitPuan)
-                    {
-                        enIyiCesit = aday;
-                        enIyiCesitPuan = puan;
-                    }
-                }
-                else if (puan < enIyiPuan)
-                {
-                    enIyi = aday;
-                    enIyiPuan = puan;
+                    return tur;
                 }
             }
 
-            return enIyi ?? enIyiCesit;
+            return null;
+        }
+
+        private static bool TamTahil(PlanBesini b)
+        {
+            var ad = Helpers.Arama.Sadelestir(b.Ad);
+            return TamTahilParcalari.Any(ad.Contains);
         }
 
         /// <summary>

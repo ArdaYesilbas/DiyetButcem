@@ -9,8 +9,9 @@ public class YapayZekaAyarlari
     public string Anahtar { get; set; } = "";
 
     /// <summary>
-    /// Sırayla denenen modeller. İlki bulunamazsa ya da kotası dolmuşsa sonraki denenir. "-latest" adları Google'ın
-    /// en yeni Flash modellerini gösterir; model adları değişince kod değişmeden çalışmaya devam eder.
+    /// Sırayla denenen modeller. İlki bulunamazsa, kotası dolmuşsa ya da zamanında yanıt vermezse sonraki denenir.
+    /// İkinci sırada Flash-Lite durur: daha hızlıdır, ilki yavaş kaldığında kalan sürede yetişir. "-latest" adları
+    /// Google'ın en yeni modellerini gösterir; model adları değişince kod değişmeden çalışmaya devam eder.
     /// </summary>
     public List<string> Modeller { get; set; } = [];
 
