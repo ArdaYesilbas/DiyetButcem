@@ -39,7 +39,7 @@ public static class ListeOkuyucu
         7. "veya", "ya da" ya da "/" ile ayrılmış seçeneklerin her birini ayrı kalem olarak yaz ve aynı öğün içinde aynı "secenek" numarasını ver (ilk seçenek grubu 1, ikincisi 2). Seçeneği olmayan kalemde "secenek": 0.
         8. "besin": kalemi aşağıdaki besin listesinden en uygun olanla eşleştir ve adını listede yazdığı gibi yaz. Tam karşılığı yoksa en yakınını seç (ör. "kepekli ekmek" için tam buğday ekmeği). Birçok besinden yapılmış yemeklerde (ör. "mercimek çorbası", "sebze yemeği") ve listede benzeri olmayan besinlerde null yaz.
         9. "miktar" ve "birim": listede yazan sayı ve ölçü. "1 su bardağı" → 1 ve "su bardağı"; "100 g" → 100 ve "g"; "yarım ekmek" → 0.5 ve "adet"; "2 yumurta" → 2 ve "adet". Sayı yoksa "miktar": null, ölçü yoksa "birim": null. Sayıları JSON sayısı olarak yaz (1.5).
-        10. "gram": listede gram ya da ml yazıyorsa o sayı; yazmıyorsa bu miktarın yaklaşık yenilebilir gramı (1 su bardağı süt ≈ 200, 1 orta elma ≈ 150, 1 ince dilim ekmek ≈ 25, 1 kibrit kutusu peynir ≈ 30, 1 yemek kaşığı zeytinyağı ≈ 10). Tahmin edemiyorsan null.
+        10. "gram": listede gram ya da ml yazıyorsa o sayı; yazmıyorsa bu miktarın yaklaşık yenilebilir gramı (1 su bardağı süt ≈ 200, 1 orta elma ≈ 150, 1 ince dilim ekmek ≈ 25, 1 kibrit kutusu peynir ≈ 30, 1 yemek kaşığı zeytinyağı ≈ 10, 1 kase yoğurt ≈ 200, 4 yemek kaşığı pilav ≈ 100, 10 adet badem ≈ 12, 5 adet zeytin ≈ 20). Miktar "bol", "serbest" ya da "istediğin kadar" gibi belirsizse sebze ve yeşilliklerde 100 yaz. Gramı her kalem için doldur; yalnızca hiç tahmin edilemiyorsa null bırak.
         11. Su, şekersiz çay ve kahve gibi kalorisiz içecekleri; egzersiz ve genel önerileri ("bol su için", "tuzu azaltın") kalem olarak yazma.
         12. Ad, telefon, adres gibi kişisel bilgileri hiçbir alana yazma.
 
@@ -95,9 +95,10 @@ public static class ListeOkuyucu
                 var miktar = Sayi(oge, "miktar") is decimal m && m is > 0 and <= 10_000 ? Math.Round(m, 2) : (decimal?)null;
                 var birim = Kisalt(Metin(oge, "birim"), 30);
                 var tahmin = Sayi(oge, "gram") is decimal g && g is >= 1 and <= 5_000 ? Math.Round(g, 1) : (decimal?)null;
+                // Önce besinin kendi ev ölçüsü, sonra modelin tahmini, en son genel ölçü ("1 kase" ≈ 200 g).
                 var gram = OlcuHesabi.Gram(miktar, birim, besin?.Olculer ?? []) is decimal hesap and > 0 and <= 5_000
                     ? hesap
-                    : tahmin;
+                    : tahmin ?? OlcuHesabi.GenelGram(miktar, birim);
 
                 var hamMetin = Kisalt(Metin(oge, "metin"), 200) ?? HamMetinYap(miktar, birim, besin?.Ad);
                 if (string.IsNullOrWhiteSpace(hamMetin))

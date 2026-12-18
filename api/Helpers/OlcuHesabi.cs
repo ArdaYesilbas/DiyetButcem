@@ -58,6 +58,31 @@ public static class OlcuHesabi
         return null;
     }
 
+    // Besinin kendi ölçüsü yoksa ve model gram tahmin etmediyse kullanılan yaklaşık genel ölçüler (g).
+    private static readonly Dictionary<string, decimal> GenelOlculer = new()
+    {
+        ["su bardagi"] = 200, ["bardak"] = 200, ["cay bardagi"] = 100, ["kahve fincani"] = 70, ["fincan"] = 70,
+        ["kase"] = 200, ["tabak"] = 200, ["porsiyon"] = 150, ["yemek kasigi"] = 15, ["tatli kasigi"] = 5,
+        ["cay kasigi"] = 3, ["kibrit kutusu"] = 30, ["ince dilim"] = 25, ["dilim"] = 30, ["avuc"] = 30,
+        ["bol"] = 100, ["serbest"] = 100
+    };
+
+    /// <summary>
+    /// Genel ev ölçüsüyle yaklaşık gram ("1 kase" → 200 g). Besine özgü ölçü ve modelin tahmini yoksa son çare olarak
+    /// kullanılır; kullanıcı düzenleme ekranında düzeltebilir. Ölçü tanınmazsa null.
+    /// </summary>
+    public static decimal? GenelGram(decimal? miktar, string? birim)
+    {
+        var sade = BirimSadelestir(birim);
+        if (sade.Length == 0 || !GenelOlculer.TryGetValue(sade, out var gram))
+        {
+            return null;
+        }
+
+        var adet = miktar ?? 1m;
+        return adet is > 0 and <= 100 ? Math.Round(adet * gram, 1, MidpointRounding.AwayFromZero) : null;
+    }
+
     /// <summary>"1 Su Bardağı" → "su bardagi"; baştaki "1" atılır. Ölçünün kendisini karşılaştırmak için.</summary>
     public static string BirimSadelestir(string? birim)
     {
