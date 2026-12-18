@@ -1,5 +1,7 @@
 // [GEMİNİ] Google'ın Gemini API'sine fotoğraf ve talimat gönderip JSON yanıtı alır.
-// Modeller sırayla denenir: model bulunamazsa (404), kotası dolmuşsa (429) ya da Google yoğunsa (500/503) sonraki.
+// Modeller sırayla denenir: model bulunamazsa (404), kotası dolmuşsa (429), Google yoğunsa (500/503/504) ya da model
+// zamanında yanıt vermezse sonraki. Modelin düşünme düzeyi düşük tutulur (YapayZeka:DusunmeDuzeyi, "low"): liste
+// okumak uzun düşünmeyi gerektirmez; varsayılan düzeyde ("medium") okuma bir dakikayı geçip zaman aşımına düşüyordu.
 using System.Diagnostics;
 using System.Net;
 using System.Text;
@@ -38,29 +40,42 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
             return new GeminiSonucu(GeminiDurumu.Kapali);
         }
 
-        var govde = new
+        var icerik = new[]
         {
-            contents = new[]
+            new
             {
-                new
+                role = "user",
+                parts = new object[]
                 {
-                    role = "user",
-                    parts = new object[]
-                    {
-                        new { inlineData = new { mimeType = mimeTuru, data = Convert.ToBase64String(gorsel) } },
-                        new { text = talimat }
-                    }
+                    new { inlineData = new { mimeType = mimeTuru, data = Convert.ToBase64String(gorsel) } },
+                    new { text = talimat }
                 }
-            },
-            generationConfig = new { responseMimeType = "application/json" }
+            }
         };
-        var json = JsonSerializer.Serialize(govde);
+        var jsonDusunmesiz = JsonSerializer.Serialize(new
+        {
+            contents = icerik,
+            generationConfig = new { responseMimeType = "application/json" }
+        });
+        var dusunmeGonder = !string.IsNullOrWhiteSpace(ayarlar.DusunmeDuzeyi);
+        var jsonDusunmeli = dusunmeGonder
+            ? JsonSerializer.Serialize(new
+            {
+                contents = icerik,
+                generationConfig = new
+                {
+                    responseMimeType = "application/json",
+                    thinkingConfig = new { thinkingLevel = ayarlar.DusunmeDuzeyi.Trim() }
+                }
+            })
+            : jsonDusunmesiz;
 
         var sure = Stopwatch.StartNew();
         var kotaDoldu = false;
         var kodlar = new List<string>();
-        foreach (var model in ayarlar.Modeller)
+        for (var i = 0; i < ayarlar.Modeller.Count; i++)
         {
+            var model = ayarlar.Modeller[i];
             var kalan = ToplamSure - sure.Elapsed;
             if (kalan <= TimeSpan.FromSeconds(10))
             {
@@ -72,7 +87,7 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
             using var istek = new HttpRequestMessage(HttpMethod.Post,
                 $"v1beta/models/{Uri.EscapeDataString(model)}:generateContent")
             {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
+                Content = new StringContent(dusunmeGonder ? jsonDusunmeli : jsonDusunmesiz, Encoding.UTF8, "application/json")
             };
             istek.Headers.Add("x-goog-api-key", ayarlar.Anahtar);
 
@@ -100,7 +115,8 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
                 if (yanit.IsSuccessStatusCode)
                 {
                     var metin = MetniCikar(await yanit.Content.ReadAsStringAsync(iptal));
-                    logger.LogInformation("Gemini {Model} {Saniye:0.0} sn'de yanıt verdi.", model, sure.Elapsed.TotalSeconds);
+                    logger.LogInformation("Gemini {Model} {Saniye:0.0} sn'de yanıt verdi (düşünme: {Duzey}).", model,
+                        sure.Elapsed.TotalSeconds, dusunmeGonder ? ayarlar.DusunmeDuzeyi : "varsayılan");
                     return metin is null
                         ? new GeminiSonucu(GeminiDurumu.BosYanit, Model: model, Ayrinti: "boş yanıt")
                         : new GeminiSonucu(GeminiDurumu.Tamam, metin, model);
@@ -115,6 +131,18 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
 
                 var kod = yanit.StatusCode;
                 kodlar.Add(((int)kod).ToString());
+
+                // Model düşünme düzeyini kabul etmiyorsa (ör. "-latest" adı ileride başka bir modeli gösterirse) aynı
+                // model bu ayar olmadan bir kez daha denenir.
+                if (kod == HttpStatusCode.BadRequest && dusunmeGonder
+                    && hata.Contains("thinking", StringComparison.OrdinalIgnoreCase))
+                {
+                    dusunmeGonder = false;
+                    logger.LogWarning("Gemini {Model} düşünme düzeyini kabul etmedi, ayarsız denenecek: {Hata}", model, hata);
+                    i--;
+                    continue;
+                }
+
                 if (kod is HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests
                     or HttpStatusCode.InternalServerError or HttpStatusCode.ServiceUnavailable
                     or HttpStatusCode.GatewayTimeout)

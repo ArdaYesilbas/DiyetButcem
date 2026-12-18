@@ -333,6 +333,7 @@ Google Cloud'da ayrı bir Android istemcisi olarak eklenmeli; yoksa Play'den ind
 | Profil ya da besin uçları 500, günlükte `Invalid column name 'Kaynak'` | 04 scripti sunucu veritabanında çalışmamış | 10. bölüm 1. adım |
 | Giriş ya da profil 500, günlükte `Invalid column name 'GoogleId'` ya da `'Kesin'` | 05 scripti sunucu veritabanında çalışmamış | 12. bölüm 1. adım |
 | Play'den indirilen uygulamada Google ile giriş çalışmıyor | Play'in imza anahtarının SHA-1'i Google Cloud'da yok | 12. bölümün son paragrafı |
+| Fotoğraftan okuma bir dakikadan uzun bekleyip "şu an ulaşılamıyor" diyor | Model uzun düşünüyor; okuma süre sınırını aşıyor (18 Aralık 2026'da yaşandı: istekler 75 sn'de 503 ile bitiyordu) | `appsettings.json`'da `YapayZeka:DusunmeDuzeyi` `"low"` olmalı. Plesk → Günlükler → Günlük Dosyalarını Yönet → IIS günlüğünü indir; `POST /api/listeler/oku` satırının sonundaki sayı isteğin milisaniye cinsinden süresidir |
 | Fotoğraftan okuma hep "şu an ulaşılamıyor" | Gemini anahtarı geçersiz ya da modellerin adı değişmiş | Hata günlüğünde `Gemini` satırlarına bak: 400/403 anahtar, 404 model adı; `appsettings.json`'daki `YapayZeka:Modeller`'i güncelle |
 | HTTP 500.30, "ASP.NET Core app failed to start" | `appsettings.Production.json` yok ya da hatalı, veritabanına bağlanılamıyor | Aşağıdaki "Hata günlüğü"nü aç, ilk hatayı oku |
 | HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 4. adım: atanmış uygulama havuzunu aç |

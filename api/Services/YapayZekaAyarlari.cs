@@ -15,6 +15,13 @@ public class YapayZekaAyarlari
     public List<string> Modeller { get; set; } = [];
 
     /// <summary>
+    /// Modelin düşünme düzeyi (Gemini 3 ve sonrası: "low", "medium", "high"; bazı modellerde "minimal"). Liste okumak için
+    /// "low" yeter ve en hızlısıdır. Boş bırakılırsa modelin varsayılanı ("medium") kullanılır; o zaman okuma bir
+    /// dakikayı geçip zaman aşımına düşebiliyor (18 Aralık 2026'da yaşandı).
+    /// </summary>
+    public string DusunmeDuzeyi { get; set; } = "low";
+
+    /// <summary>
     /// Bir kullanıcının 24 saatte okutabileceği liste sayısı. Yalnızca liste çıkan okumalar sayılır: fotoğrafta liste
     /// bulunamazsa ya da Google'a ulaşılamazsa hak düşmez.
     /// </summary>

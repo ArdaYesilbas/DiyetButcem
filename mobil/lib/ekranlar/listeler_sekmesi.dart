@@ -105,8 +105,28 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
       case 'galeri':
         await _fotograftanOku(ImageSource.gallery);
       case 'elle':
-        await _duzenle(DiyetListesi(baslik: 'Liste ${kisaTarih(DateTime.now())}', kaynak: 'Elle', kalemler: const []));
+        await _elleGir();
     }
+  }
+
+  Future<void> _elleGir() =>
+      _duzenle(DiyetListesi(baslik: 'Liste ${kisaTarih(DateTime.now())}', kaynak: 'Elle', kalemler: const []));
+
+  /// Okuma hatası, kapatılana kadar duran bir pencereyle gösterilir: okuma uzun sürebildiği için birkaç saniyelik bir
+  /// alt yazı gözden kaçıyordu.
+  Future<void> _okumaHatasiGoster(String mesaj) async {
+    final elle = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Liste okunamadı'),
+        content: Text(mesaj),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Elle gir')),
+          FilledButton(onPressed: () => Navigator.pop(context, false), child: const Text('Tamam')),
+        ],
+      ),
+    );
+    if (elle == true && mounted) await _elleGir();
   }
 
   /// Fotoğraf Google'ın yapay zekâ hizmetine gideceği için her seferinde açık onay istenir.
@@ -203,11 +223,11 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
     } on ApiHatasi catch (hata) {
       if (!mounted) return;
       setState(() => _mesgul = false);
-      _mesajGoster(hata.mesaj);
+      await _okumaHatasiGoster(hata.mesaj);
     } catch (_) {
       if (!mounted) return;
       setState(() => _mesgul = false);
-      _mesajGoster('Fotoğraf okunamadı. Tekrar dene ya da listeyi elle gir.');
+      await _okumaHatasiGoster('Fotoğraf okunamadı. Tekrar dene ya da listeyi elle gir.');
     }
   }
 
