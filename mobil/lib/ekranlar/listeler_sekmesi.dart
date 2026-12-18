@@ -140,10 +140,18 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
     final yineDe = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(sonuc == OnKontrol.yaziYok ? 'Fotoğrafta yazı göremedim' : 'Bu bir diyet listesine benzemiyor'),
-        content: const Text(
-          'Listenin tamamı görünecek şekilde, aydınlık bir yerde net bir fotoğraf çekmeyi dene. Liste el yazısıysa '
-          'telefon okuyamamış olabilir; yine de gönderebilirsin. Fotoğraftan liste çıkmazsa hakkından düşülmez.',
+        title: Text(switch (sonuc) {
+          OnKontrol.cokKucuk => 'Fotoğraf çok küçük',
+          OnKontrol.yaziYok => 'Fotoğrafta yazı göremedim',
+          _ => 'Bu bir diyet listesine benzemiyor',
+        }),
+        content: Text(
+          sonuc == OnKontrol.cokKucuk
+              ? 'Bu fotoğraftaki yazılar okunamayacak kadar küçük. İnternetten aldıysan arama sonucundaki küçük resmi '
+                  'değil, resmin büyük hâlini kaydet ya da listenin fotoğrafını telefonla çek.'
+              : 'Listenin tamamı görünecek şekilde, aydınlık bir yerde net bir fotoğraf çekmeyi dene. Liste el '
+                  'yazısıysa telefon okuyamamış olabilir; yine de gönderebilirsin. Fotoğraftan liste çıkmazsa '
+                  'hakkından düşülmez.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Başka fotoğraf')),

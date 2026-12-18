@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:diyetbutcem/yardimcilar/arama.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
@@ -5,6 +8,9 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 enum OnKontrol {
   /// Diyet listesine benzer yazı var: gönderilir.
   liste,
+
+  /// Fotoğraf çok küçük (ör. internetteki bir küçük resim): yazılar okunamayacak kadar küçük.
+  cokKucuk,
 
   /// Fotoğrafta neredeyse hiç yazı yok.
   yaziYok,
@@ -43,9 +49,30 @@ OnKontrol listeBenzerligi(String metin) {
   return bulunan.length >= 2 ? OnKontrol.liste : OnKontrol.listeyeBenzemiyor;
 }
 
+/// Uzun kenarı bundan küçük fotoğraflarda yazı okunamaz (telefon kamerası en az 1000 piksel verir; internetteki küçük
+/// resimler 200 piksel kadardır).
+const int enAzKenar = 600;
+
+/// Fotoğrafın genişliği ve yüksekliği (piksel); okunamazsa null. Fotoğrafın tamamı açılmaz, yalnızca başlığı okunur.
+Future<(int, int)?> fotografBoyutu(String dosyaYolu) async {
+  try {
+    final tampon = await ui.ImmutableBuffer.fromUint8List(await File(dosyaYolu).readAsBytes());
+    final tanim = await ui.ImageDescriptor.encoded(tampon);
+    final boyut = (tanim.width, tanim.height);
+    tanim.dispose();
+    tampon.dispose();
+    return boyut;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Fotoğraftaki yazıyı telefonda okur (Google ML Kit; internet gerekmez, fotoğraf telefondan çıkmaz) ve listeye
 /// benzeyip benzemediğini söyler. Telefonda okunamazsa liste sayılır: bu kontrol göndermeyi hiçbir zaman engellemez.
 Future<OnKontrol> fotografiOnKontrolEt(String dosyaYolu) async {
+  final boyut = await fotografBoyutu(dosyaYolu);
+  if (boyut != null && (boyut.$1 > boyut.$2 ? boyut.$1 : boyut.$2) < enAzKenar) return OnKontrol.cokKucuk;
+
   final okuyucu = TextRecognizer(script: TextRecognitionScript.latin);
   try {
     final sonuc = await okuyucu.processImage(InputImage.fromFilePath(dosyaYolu));
