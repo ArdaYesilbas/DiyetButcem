@@ -21,6 +21,10 @@ public class ListeController(
     ILogger<ListeController> logger) : ControllerBase
 {
     private const int EnBuyukFotograf = 8 * 1024 * 1024;
+
+    // Uzun kenarı bundan küçük fotoğraflarda (internetteki küçük resimler) yazı okunamaz; model tahmin edip
+    // listede olmayan besinler yazabilir.
+    private const int EnKucukKenar = 500;
     private const string ListeYokMesaji = "Liste bulunamadı. Silinmiş olabilir.";
 
     /// <summary>Kullanıcının listeleri, en yenisi önce.</summary>
@@ -246,6 +250,14 @@ public class ListeController(
         }
 
         var (gorsel, tur) = temiz.Value;
+        if (GorselTemizleyici.Boyut(gorsel) is var (genislik, yukseklik) && Math.Max(genislik, yukseklik) < EnKucukKenar)
+        {
+            return BadRequest(new
+            {
+                mesaj = $"Fotoğraf çok küçük ({genislik}×{yukseklik} piksel); yazılar okunamıyor. Listenin büyük ve net " +
+                        "bir fotoğrafını seç."
+            });
+        }
 
         // Günlük sınırlar: ücretsiz Gemini katmanının günlük istek sınırı aşılmasın.
         var simdi = DateTime.UtcNow;

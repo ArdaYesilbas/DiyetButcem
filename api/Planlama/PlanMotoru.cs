@@ -188,8 +188,8 @@ public static class PlanMotoru
 
             if (eslesmeyen.Count > 0)
             {
-                _uyarilar.Add($"{eslesmeyen.Count} kalem bir besinle eşleşmediği ya da miktarı olmadığı için plana " +
-                              $"alınmadı: {Ornekler(eslesmeyen)}. Listeyi düzenleyip ekleyebilirsin.");
+                _uyarilar.Add($"Listedeki {eslesmeyen.Count} satır bir besinle eşleşmediği ya da miktarı olmadığı için " +
+                              $"plana alınmadı: {Ornekler(eslesmeyen)}. Listeyi düzenleyip ekleyebilirsin.");
             }
 
             foreach (var kalem in gecerli)
@@ -557,7 +557,7 @@ public static class PlanMotoru
         private bool Yasak(PlanBesini b) => Alerjik(b) || _kesinler.Contains(b.BesinId);
 
         private static string Ornekler(List<string> adlar) =>
-            adlar.Count <= 3 ? string.Join(", ", adlar) : string.Join(", ", adlar.Take(3)) + $" ve {adlar.Count - 3} kalem daha";
+            adlar.Count <= 3 ? string.Join(", ", adlar) : string.Join(", ", adlar.Take(3)) + $" ve {adlar.Count - 3} tane daha";
     }
 
     /// <summary>Planın bir günündeki bir yuvaya düşen liste kalemi.</summary>

@@ -39,6 +39,55 @@ public static class GorselTemizleyici
 
     private static ReadOnlySpan<byte> PngImzasi => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
+    /// <summary>JPEG ya da PNG'nin genişliği ve yüksekliği (piksel); başka biçimde ya da okunamazsa null.</summary>
+    public static (int Genislik, int Yukseklik)? Boyut(byte[] veri)
+    {
+        try
+        {
+            if (veri.Length > 24 && veri.AsSpan(0, 8).SequenceEqual(PngImzasi))
+            {
+                // İlk parça IHDR: genişlik 16., yükseklik 20. bayttan başlar.
+                return ((int)BinaryPrimitives.ReadUInt32BigEndian(veri.AsSpan(16, 4)),
+                    (int)BinaryPrimitives.ReadUInt32BigEndian(veri.AsSpan(20, 4)));
+            }
+
+            if (veri.Length < 4 || veri[0] != 0xFF || veri[1] != 0xD8)
+            {
+                return null;
+            }
+
+            var i = 2;
+            while (i + 9 < veri.Length && veri[i] == 0xFF)
+            {
+                var isaret = veri[i + 1];
+                if (isaret == 0xFF)
+                {
+                    i++;
+                    continue;
+                }
+
+                // SOF bölümleri (C4, C8 ve CC değil): kesinlik, yükseklik, genişlik.
+                if (isaret is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
+                {
+                    return (BinaryPrimitives.ReadUInt16BigEndian(veri.AsSpan(i + 7, 2)),
+                        BinaryPrimitives.ReadUInt16BigEndian(veri.AsSpan(i + 5, 2)));
+                }
+
+                if (isaret is 0xDA or 0xD9)
+                {
+                    return null;
+                }
+
+                i += 2 + BinaryPrimitives.ReadUInt16BigEndian(veri.AsSpan(i + 2, 2));
+            }
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+        }
+
+        return null;
+    }
+
     private static byte[]? Jpeg(byte[] veri)
     {
         var cikti = new MemoryStream(veri.Length);

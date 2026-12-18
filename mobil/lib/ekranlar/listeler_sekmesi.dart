@@ -91,7 +91,7 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
             ListTile(
               leading: const Icon(Icons.edit_note),
               title: const Text('Elle gir'),
-              subtitle: const Text('Kalemleri tek tek ekle'),
+              subtitle: const Text('Besinleri tek tek ekle'),
               onTap: () => Navigator.pop(context, 'elle'),
             ),
           ],
@@ -135,7 +135,8 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
   }
 
   /// Telefondaki kontrol fotoğrafta liste göremezse sorulur. El yazısı listeleri telefon okuyamayabilir; o yüzden
-  /// yine de gönderilebilir (liste çıkmazsa hak düşmez).
+  /// yine de gönderilebilir (liste çıkmazsa hak düşmez). Çok küçük fotoğraf gönderilemez: yapay zekâ da okuyamaz,
+  /// tahminle yanlış besinler yazabilir.
   Future<bool> _yineDeGonderilsinMi(OnKontrol sonuc) async {
     final yineDe = await showDialog<bool>(
       context: context,
@@ -154,8 +155,12 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
                   'hakkından düşülmez.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Başka fotoğraf')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yine de gönder')),
+          if (sonuc == OnKontrol.cokKucuk)
+            FilledButton(onPressed: () => Navigator.pop(context, false), child: const Text('Tamam'))
+          else ...[
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Başka fotoğraf')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yine de gönder')),
+          ],
         ],
       ),
     );
@@ -273,7 +278,7 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
           const SizedBox(height: 8),
           Text(
             'Kâğıttaki listenin fotoğrafını çekersen uygulama besinleri ve miktarları okur; sen kontrol edip '
-            'kaydedersin. İstersen kalemleri elle de girebilirsin.',
+            'kaydedersin. İstersen besinleri elle de girebilirsin.',
             textAlign: TextAlign.center,
             style: TextStyle(color: renkler.onSurfaceVariant),
           ),
@@ -294,14 +299,14 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, i) {
         final liste = _listeler[i];
-        final eksik = liste.eslesmeyenSayisi > 0 ? ' · ${liste.eslesmeyenSayisi} kalem eksik' : '';
+        final eksik = liste.eslesmeyenSayisi > 0 ? ' · ${liste.eslesmeyenSayisi} tanesi eksik' : '';
         final tur = liste.diyetTuru == null ? '' : ' · ${liste.diyetTuru}';
         return Card(
           margin: EdgeInsets.zero,
           child: ListTile(
             leading: Icon(liste.kaynak == 'Foto' ? Icons.photo_camera_outlined : Icons.edit_note),
             title: Text(liste.baslik),
-            subtitle: Text('${liste.kalemSayisi} kalem$tur · ${kisaTarih(liste.olusturmaTarihi.toLocal())}$eksik'),
+            subtitle: Text('${liste.kalemSayisi} besin$tur · ${kisaTarih(liste.olusturmaTarihi.toLocal())}$eksik'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _mesgul ? null : () => _ac(liste),
           ),

@@ -181,7 +181,7 @@ class _KalemDuzenleEkraniState extends State<KalemDuzenleEkrani> {
     final eminMi = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Kalem silinsin mi?'),
+        title: const Text('Listeden silinsin mi?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sil')),
@@ -202,10 +202,10 @@ class _KalemDuzenleEkraniState extends State<KalemDuzenleEkrani> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(ilk == null ? 'Kalem ekle' : 'Kalemi düzenle'),
+        title: Text(ilk == null ? 'Besin ekle' : 'Besini düzenle'),
         actions: [
           if (ilk != null)
-            IconButton(tooltip: 'Kalemi sil', onPressed: _sil, icon: const Icon(Icons.delete_outline)),
+            IconButton(tooltip: 'Listeden sil', onPressed: _sil, icon: const Icon(Icons.delete_outline)),
         ],
       ),
       body: SafeArea(

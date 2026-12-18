@@ -159,7 +159,7 @@ void main() {
     final kaydirma = find.byType(Scrollable).first;
     expect(find.text('Yeni liste'), findsOneWidget);
     expect(find.text('1 kalem besin listesinde bulunamadı.'), findsOneWidget);
-    expect(find.textContaining('1 kalemin besini ya da miktarı eksik'), findsOneWidget);
+    expect(find.textContaining('1 satırın besini ya da miktarı eksik'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('Besin seçilmedi'), 200, scrollable: kaydirma);
     expect(find.textContaining('Besin seçilmedi'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Yoğurt'), 200, scrollable: kaydirma);

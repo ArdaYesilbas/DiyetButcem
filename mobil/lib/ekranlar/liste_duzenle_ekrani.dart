@@ -130,7 +130,7 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
       return;
     }
     if (_kalemler.isEmpty) {
-      setState(() => _hataMesaji = 'Listede en az bir kalem olmalı.');
+      setState(() => _hataMesaji = 'Listede en az bir besin olmalı.');
       return;
     }
 
@@ -247,7 +247,7 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
                 const SizedBox(height: 8),
               ],
               if (_besinHatasi != null) ...[
-                HataKutusu(mesaj: '$_besinHatasi Kalemleri düzenlemek için besinlerin yüklenmesi gerekiyor.'),
+                HataKutusu(mesaj: '$_besinHatasi Listeyi düzenlemek için besinlerin yüklenmesi gerekiyor.'),
                 TextButton.icon(
                   onPressed: _besinleriYukle,
                   icon: const Icon(Icons.refresh),
@@ -289,8 +289,8 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
               if (eksik > 0) ...[
                 const SizedBox(height: 12),
                 _UyariKutusu(
-                  mesaj: '$eksik kalemin besini ya da miktarı eksik. Kırmızı kalemlere dokunup tamamla; '
-                      'tamamlanmayan kalemler plana alınmaz.',
+                  mesaj: '$eksik satırın besini ya da miktarı eksik. Kırmızı satırlara dokunup en yakın besini ve '
+                      'miktarı seç; tamamlanmayan satırlar plana alınmaz.',
                 ),
               ],
               for (final ogun in ogunler) ..._ogunBolumu(context, ogun),
@@ -331,7 +331,7 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
       if (kalemler.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text('Kalem yok', style: TextStyle(color: renkler.onSurfaceVariant)),
+          child: Text('Bu öğünde besin yok', style: TextStyle(color: renkler.onSurfaceVariant)),
         ),
       for (final kalem in kalemler)
         Card(

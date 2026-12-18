@@ -27,14 +27,14 @@ public static class ListeOkuyucu
     public static string Talimat(IEnumerable<string> besinAdlari) => $$"""
         Bu fotoğraf bir diyetisyenin verdiği günlük diyet listesi olmalı. Listeyi oku ve yalnızca şu biçimde bir JSON nesnesi döndür:
 
-        {"listeMi": true, "baslik": "Zayıflama listesi", "diyetTuru": null, "kalemler": [{"ogun": "kahvalti", "metin": "1 su bardağı süt", "besin": "Süt (yarım yağlı)", "miktar": 1, "birim": "su bardağı", "gram": 200, "secenek": 0}]}
+        {"listeMi": true, "baslik": "Zayıflama listesi", "diyetTuru": null, "cokGunlu": false, "kalemler": [{"ogun": "kahvalti", "metin": "1 su bardağı süt", "besin": "Süt (yarım yağlı)", "miktar": 1, "birim": "su bardağı", "gram": 200, "secenek": 0}]}
 
         Kurallar:
-        1. Fotoğraf bir diyet ya da beslenme listesi değilse ya da okunamıyorsa {"listeMi": false, "baslik": null, "diyetTuru": null, "kalemler": []} döndür.
+        1. Fotoğraf bir diyet ya da beslenme listesi değilse ya da yazılar okunamayacak kadar küçük ya da bulanıksa {"listeMi": false, "baslik": null, "diyetTuru": null, "cokGunlu": false, "kalemler": []} döndür. Okuyamadığın bir satırı asla tahminle doldurma; yalnızca açıkça okuduğun satırları yaz.
         2. "baslik": listenin başlığı varsa o, yoksa null. Kişi adı yazma.
         3. "diyetTuru": liste açıkça ketojenik, vejetaryen ya da vegan bir diyetse "Ketojenik", "Vejetaryen" ya da "Vegan"; değilse null.
         4. "ogun": kahvaltı → "kahvalti"; sabah ara öğünü (kuşluk) → "ara1"; öğle → "ogle"; ikindi ara öğünü → "ara2"; akşam → "aksam"; gece ya da yatmadan önce → "gece". Adı belli olmayan tek bir ara öğün öğleden önceyse "ara1", sonraysa "ara2".
-        5. Her yiyecek ayrı bir kalemdir: "2 dilim ekmek + 1 kibrit kutusu peynir" iki kalemdir. Kalemleri listedeki sırayla yaz.
+        5. Her yiyecek ayrı bir kalemdir: "2 dilim ekmek + 1 kibrit kutusu peynir" iki kalemdir. Kalemleri listedeki sırayla yaz. Liste günlere ayrılmışsa (1. gün, 2. gün, Pazartesi...) yalnızca ilk günü yaz ve "cokGunlu": true ver.
         6. "metin": kalemin listede yazdığı hâli, kısa ve aynen (en fazla 120 karakter).
         7. "veya", "ya da" ya da "/" ile ayrılmış seçeneklerin her birini ayrı kalem olarak yaz ve aynı öğün içinde aynı "secenek" numarasını ver (ilk seçenek grubu 1, ikincisi 2). Seçeneği olmayan kalemde "secenek": 0.
         8. "besin": kalemi aşağıdaki besin listesinden en uygun olanla eşleştir ve adını listede yazdığı gibi yaz. Tam karşılığı yoksa en yakınını seç (ör. "kepekli ekmek" için tam buğday ekmeği). Birçok besinden yapılmış yemeklerde (ör. "mercimek çorbası", "sebze yemeği") ve listede benzeri olmayan besinlerde null yaz.
@@ -113,17 +113,23 @@ public static class ListeOkuyucu
             kalemler = SecenekleriDuzenle(kalemler);
 
             var uyarilar = new List<string>();
+            if (kok.TryGetProperty("cokGunlu", out var cokGunlu) && cokGunlu.ValueKind == JsonValueKind.True)
+            {
+                uyarilar.Add("Bu liste birden çok güne ayrılmış; yalnızca ilk gün okundu. Diğer günlerdeki besinleri " +
+                             "aynı öğüne \"veya\" seçeneği olarak ekleyebilirsin.");
+            }
+
             var eslesmeyen = kalemler.Count(k => k.BesinId is null);
             if (eslesmeyen > 0)
             {
-                uyarilar.Add($"{eslesmeyen} kalem besin listesinde bulunamadı. Kırmızı kalemlere dokunup besini seç; " +
-                             "seçmezsen plana alınmaz.");
+                uyarilar.Add($"{eslesmeyen} satırdaki yiyecek besin listemizde yok (çorba, karışık sebze gibi yemekler). " +
+                             "Kırmızı satırlara dokunup en yakın besini seç ya da sil; seçmezsen plana alınmaz.");
             }
 
             var gramsiz = kalemler.Count(k => k.BesinId is not null && k.Gram is null);
             if (gramsiz > 0)
             {
-                uyarilar.Add($"{gramsiz} kalemin miktarı anlaşılamadı. Dokunup miktarını gir.");
+                uyarilar.Add($"{gramsiz} satırın miktarı anlaşılamadı. Dokunup miktarını gir.");
             }
 
             var diyetTuru = Metin(kok, "diyetTuru") is "Ketojenik" or "Vejetaryen" or "Vegan" ? Metin(kok, "diyetTuru") : null;

@@ -191,8 +191,8 @@ class _PlanOlusturEkraniState extends State<PlanOlusturEkrani> {
               title: Text(liste.baslik),
               subtitle: Text(
                 liste.eslesmeyenSayisi > 0
-                    ? '${liste.kalemSayisi} kalem · ${liste.eslesmeyenSayisi} kalem eksik, plana alınmaz'
-                    : '${liste.kalemSayisi} kalem',
+                    ? '${liste.kalemSayisi} besin · ${liste.eslesmeyenSayisi} tanesi eksik, plana alınmaz'
+                    : '${liste.kalemSayisi} besin',
               ),
               selected: liste.diyetListesiId == _listeId,
               onTap: _olusturuluyor ? null : () => setState(() => _listeId = liste.diyetListesiId),
