@@ -27,7 +27,7 @@ public static class ListeOkuyucu
     public static string Talimat(IEnumerable<string> besinAdlari) => $$"""
         Bu fotoğraf bir diyetisyenin verdiği günlük diyet listesi olmalı. Listeyi oku ve yalnızca şu biçimde bir JSON nesnesi döndür:
 
-        {"listeMi": true, "baslik": "Zayıflama listesi", "diyetTuru": null, "cokGunlu": false, "kalemler": [{"ogun": "kahvalti", "metin": "1 su bardağı süt", "besin": "Süt (yarım yağlı)", "miktar": 1, "birim": "su bardağı", "gram": 200, "secenek": 0}]}
+        {"listeMi": true, "baslik": "Zayıflama listesi", "diyetTuru": null, "cokGunlu": false, "kalemler": [{"ogun": "kahvalti", "metin": "1 su bardağı süt", "besin": "Süt (yarım yağlı)", "yemek": false, "miktar": 1, "birim": "su bardağı", "gram": 200, "secenek": 0}]}
 
         Kurallar:
         1. Fotoğraf bir diyet ya da beslenme listesi değilse ya da yazılar okunamayacak kadar küçük ya da bulanıksa {"listeMi": false, "baslik": null, "diyetTuru": null, "cokGunlu": false, "kalemler": []} döndür. Okuyamadığın bir satırı asla tahminle doldurma; yalnızca açıkça okuduğun satırları yaz.
@@ -37,9 +37,9 @@ public static class ListeOkuyucu
         5. Her yiyecek ayrı bir kalemdir: "2 dilim ekmek + 1 kibrit kutusu peynir" iki kalemdir. Kalemleri listedeki sırayla yaz. Liste günlere ayrılmışsa (1. gün, 2. gün, Pazartesi...) yalnızca ilk günü yaz ve "cokGunlu": true ver.
         6. "metin": kalemin listede yazdığı hâli, kısa ve aynen (en fazla 120 karakter).
         7. "veya", "ya da" ya da "/" ile ayrılmış seçeneklerin her birini ayrı kalem olarak yaz ve aynı öğün içinde aynı "secenek" numarasını ver (ilk seçenek grubu 1, ikincisi 2). Seçeneği olmayan kalemde "secenek": 0.
-        8. "besin": kalemi aşağıdaki besin listesinden en uygun olanla eşleştir ve adını listede yazdığı gibi yaz. Tam karşılığı yoksa en yakınını seç (ör. "kepekli ekmek" için tam buğday ekmeği). Birçok besinden yapılmış yemeklerde (ör. "mercimek çorbası", "sebze yemeği") ve listede benzeri olmayan besinlerde null yaz.
+        8. "besin": kalemi aşağıdaki besin listesinden en uygun olanla eşleştir ve adını listede yazdığı gibi yaz. Tam karşılığı yoksa en yakınını seç (ör. "kepekli ekmek" için tam buğday ekmeği). Birçok besinden yapılmış bir yemeğin asıl besini listede varsa onu yaz ve "yemek": true ver (ör. "mercimek çorbası" → Kırmızı mercimek, "nohut yemeği" → Nohut, "kuru fasulye" yemeği → Kuru fasulye, "tavuk sote" → Tavuk göğsü). Asıl besini belli olmayan yemeklerde (ör. "sebze yemeği", "türlü") ve listede benzeri olmayan besinlerde null yaz. Yemek olmayan kalemlerde "yemek": false.
         9. "miktar" ve "birim": listede yazan sayı ve ölçü. "1 su bardağı" → 1 ve "su bardağı"; "100 g" → 100 ve "g"; "yarım ekmek" → 0.5 ve "adet"; "2 yumurta" → 2 ve "adet". Sayı yoksa "miktar": null, ölçü yoksa "birim": null. Sayıları JSON sayısı olarak yaz (1.5).
-        10. "gram": listede gram ya da ml yazıyorsa o sayı; yazmıyorsa bu miktarın yaklaşık yenilebilir gramı (1 su bardağı süt ≈ 200, 1 orta elma ≈ 150, 1 ince dilim ekmek ≈ 25, 1 kibrit kutusu peynir ≈ 30, 1 yemek kaşığı zeytinyağı ≈ 10, 1 kase yoğurt ≈ 200, 4 yemek kaşığı pilav ≈ 100, 10 adet badem ≈ 12, 5 adet zeytin ≈ 20). Miktar "bol", "serbest" ya da "istediğin kadar" gibi belirsizse sebze ve yeşilliklerde 100 yaz. Gramı her kalem için doldur; yalnızca hiç tahmin edilemiyorsa null bırak.
+        10. "gram": listede gram ya da ml yazıyorsa o sayı; yazmıyorsa bu miktarın yaklaşık yenilebilir gramı (1 su bardağı süt ≈ 200, 1 orta elma ≈ 150, 1 ince dilim ekmek ≈ 25, 1 kibrit kutusu peynir ≈ 30, 1 yemek kaşığı zeytinyağı ≈ 10, 1 kase yoğurt ≈ 200, 4 yemek kaşığı pilav ≈ 100, 10 adet badem ≈ 12, 5 adet zeytin ≈ 20). Miktar "bol", "serbest" ya da "istediğin kadar" gibi belirsizse sebze ve yeşilliklerde 100 yaz. Yemeklerde ("yemek": true) "gram" yemeğin ağırlığı değil, porsiyondaki asıl besinin çiğ ya da kuru gramıdır (1 kase mercimek çorbası ≈ 40, 1 porsiyon nohut ya da kuru fasulye yemeği ≈ 60, 1 porsiyon tavuk sote ≈ 120). Gramı her kalem için doldur; yalnızca hiç tahmin edilemiyorsa null bırak.
         11. Su, şekersiz çay ve kahve gibi kalorisiz içecekleri; egzersiz ve genel önerileri ("bol su için", "tuzu azaltın") kalem olarak yazma.
         12. Ad, telefon, adres gibi kişisel bilgileri hiçbir alana yazma.
 
@@ -80,6 +80,7 @@ public static class ListeOkuyucu
             }
 
             var kalemler = new List<ListeKalemiYaniti>();
+            var yemekler = new List<string>();
             var oncekiOgun = "kahvalti";
             foreach (var oge in kalemDizisi.EnumerateArray())
             {
@@ -95,10 +96,24 @@ public static class ListeOkuyucu
                 var miktar = Sayi(oge, "miktar") is decimal m && m is > 0 and <= 10_000 ? Math.Round(m, 2) : (decimal?)null;
                 var birim = Kisalt(Metin(oge, "birim"), 30);
                 var tahmin = Sayi(oge, "gram") is decimal g && g is >= 1 and <= 5_000 ? Math.Round(g, 1) : (decimal?)null;
-                // Önce besinin kendi ev ölçüsü, sonra modelin tahmini, en son genel ölçü ("1 kase" ≈ 200 g).
-                var gram = OlcuHesabi.Gram(miktar, birim, besin?.Olculer ?? []) is decimal hesap and > 0 and <= 5_000
-                    ? hesap
-                    : tahmin ?? OlcuHesabi.GenelGram(miktar, birim);
+                decimal? gram;
+                var yemek = besin is not null && oge.TryGetProperty("yemek", out var yemekMi)
+                                              && yemekMi.ValueKind == JsonValueKind.True;
+                if (yemek)
+                {
+                    // Yemek asıl besiniyle eklenir ("1 kase mercimek çorbası" → 40 g kırmızı mercimek). Ev ölçüsü yemeği
+                    // ölçer, besini değil; o yüzden yalnızca modelin tahmini kullanılır ve miktar gram olarak yazılır.
+                    gram = tahmin;
+                    miktar = tahmin;
+                    birim = tahmin is null ? null : "g";
+                }
+                else
+                {
+                    // Önce besinin kendi ev ölçüsü, sonra modelin tahmini, en son genel ölçü ("1 kase" ≈ 200 g).
+                    gram = OlcuHesabi.Gram(miktar, birim, besin?.Olculer ?? []) is decimal hesap and > 0 and <= 5_000
+                        ? hesap
+                        : tahmin ?? OlcuHesabi.GenelGram(miktar, birim);
+                }
 
                 var hamMetin = Kisalt(Metin(oge, "metin"), 200) ?? HamMetinYap(miktar, birim, besin?.Ad);
                 if (string.IsNullOrWhiteSpace(hamMetin))
@@ -109,6 +124,10 @@ public static class ListeOkuyucu
                 var secenek = Sayi(oge, "secenek") is decimal s && s is >= 0 and <= 20 ? (byte)s : (byte)0;
                 kalemler.Add(new ListeKalemiYaniti(null, ogun, hamMetin, besin?.BesinId, besin?.Ad, miktar, birim, gram,
                     secenek, (short)kalemler.Count));
+                if (yemek)
+                {
+                    yemekler.Add($"\"{hamMetin}\" → {besin!.Ad}" + (gram is decimal yg ? $" {yg.ToString("0.#", CultureInfo.GetCultureInfo("tr-TR"))} g" : ""));
+                }
             }
 
             kalemler = SecenekleriDuzenle(kalemler);
@@ -123,8 +142,15 @@ public static class ListeOkuyucu
             var eslesmeyen = kalemler.Count(k => k.BesinId is null);
             if (eslesmeyen > 0)
             {
-                uyarilar.Add($"{eslesmeyen} satırdaki yiyecek besin listemizde yok (çorba, karışık sebze gibi yemekler). " +
+                uyarilar.Add($"{eslesmeyen} satırdaki yiyecek besin listemizde yok (ör. karışık sebze yemeği). " +
                              "Kırmızı satırlara dokunup en yakın besini seç ya da sil; seçmezsen plana alınmaz.");
+            }
+
+            if (yemekler.Count > 0)
+            {
+                uyarilar.Add($"{yemekler.Count} yemek asıl besiniyle eklendi: {string.Join("; ", yemekler.Take(3))}" +
+                             (yemekler.Count > 3 ? $" ve {yemekler.Count - 3} tane daha" : "") +
+                             ". Gram, yemekteki o besinin çiğ ya da kuru miktarıdır; gerekirse dokunup düzelt.");
             }
 
             var gramsiz = kalemler.Count(k => k.BesinId is not null && k.Gram is null);

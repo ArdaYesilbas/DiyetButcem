@@ -337,7 +337,9 @@ class _PlanKalemiSatiri extends StatelessWidget {
     final hamMetin = kalem.hamMetin;
     final alt = StringBuffer(gramYaz(kalem.gram));
     if (neden == null && hamMetin != null && hamMetin.isNotEmpty) alt.write(' · listede: $hamMetin');
-    if (neden != null) alt.write('\n${degisimMetni(neden)}${asil == null ? '' : ': $asil yerine'}');
+    // Değişende listedeki asıl satır yazılır ("1 kase mercimek çorbası yerine"); yoksa listedeki besinin adı.
+    final yerine = (hamMetin != null && hamMetin.isNotEmpty) ? hamMetin : asil;
+    if (neden != null) alt.write('\n${degisimMetni(neden)}${yerine == null ? '' : ': $yerine yerine'}');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 6),

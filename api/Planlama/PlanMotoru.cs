@@ -95,9 +95,12 @@ public static class PlanMotoru
     private const double AlerjiIcinEnCokFark = 0.35;
     private const double ButceIcinEnCokFark = 0.25;
 
-    // Değişimde porsiyonun proteini en fazla bu kadar sapabilir: %35 ya da 2 g'dan büyüğü.
+    // Değişimde porsiyonun proteini en fazla bu kadar sapabilir: %35 ya da 2 g'dan büyüğü. Alerji ve sevmemede biraz
+    // daha geniş (%40 ya da 3 g): 30 g beyaz peynir yerine 25 g kaşar (2,3 g fark) gelebilsin.
     private const decimal ProteinPayi = 0.35m;
     private const decimal EnAzProteinPayi = 2m;
+    private const decimal AlerjiIcinProteinPayi = 0.40m;
+    private const decimal AlerjiIcinEnAzProteinPayi = 3m;
 
     // Ad benzerliğine bakılırken atlanan sözcükler ("Beyaz ekmek" ile "Beyaz peynir" aynı tür değildir).
     private static readonly HashSet<string> TurDisiSozcukler =
@@ -326,7 +329,7 @@ public static class PlanMotoru
 
                     var asil = besinler[asilId];
                     var simdiki = besinler[simdikiId];
-                    var secilen = Adaylar(asil, ButceIcinEnCokFark)
+                    var secilen = Adaylar(asil, ButceIcinEnCokFark, ProteinPayi, EnAzProteinPayi)
                         .Where(a => a.BesinId != simdikiId)
                         .Select(a => (Besin: a, Fiyat: AsilYuzGramFiyati(asil, a)))
                         .Where(a => a.Fiyat < simdikiFiyat)
@@ -400,29 +403,52 @@ public static class PlanMotoru
             return new PlanSonucu(kalemler, kalemler.Sum(k => k.Maliyet), _uyarilar);
         }
 
-        /// <summary>Alerji ya da sevmeme yüzünden değişim: besin değerleri en yakın olan aday.</summary>
+        /// <summary>
+        /// Alerji ya da sevmeme yüzünden değişim: besin değerleri en yakın olan aday. Aynı besinin başka bir çeşidi
+        /// (kırmızı yerine yeşil mercimek, tam yağlı yerine yarım yağlı peynir) ancak başka aday yoksa seçilir:
+        /// sevilmeyen besinin yerine yine aynısı gelmesin.
+        /// </summary>
         private PlanBesini? EnYakinYedek(PlanBesini asil)
         {
-            PlanBesini? enIyi = null;
-            var enIyiPuan = double.MaxValue;
-            foreach (var aday in Adaylar(asil, AlerjiIcinEnCokFark))
+            PlanBesini? enIyi = null, enIyiCesit = null;
+            double enIyiPuan = double.MaxValue, enIyiCesitPuan = double.MaxValue;
+            foreach (var aday in Adaylar(asil, AlerjiIcinEnCokFark, AlerjiIcinProteinPayi, AlerjiIcinEnAzProteinPayi))
             {
                 var oran = (double)KaloriOrani(asil, aday)!.Value;
                 var puan = EnerjiFarki(asil, aday) + 0.3 * Math.Abs(Math.Log(oran));
                 // Fiyatı bilinen besin tercih edilir; eşit puanda ucuz olan.
                 puan += AsilYuzGramFiyati(asil, aday) is decimal fiyat ? (double)fiyat / 10_000 : 0.2;
-                if (puan < enIyiPuan)
+                if (AyniBesininCesidi(asil, aday))
+                {
+                    if (puan < enIyiCesitPuan)
+                    {
+                        enIyiCesit = aday;
+                        enIyiCesitPuan = puan;
+                    }
+                }
+                else if (puan < enIyiPuan)
                 {
                     enIyi = aday;
                     enIyiPuan = puan;
                 }
             }
 
-            return enIyi;
+            return enIyi ?? enIyiCesit;
+        }
+
+        /// <summary>
+        /// Aynı besinin başka çeşidi mi: adlar yalnızca renk, yağ oranı, boy gibi sözcüklerde ayrılıyor ("Kırmızı
+        /// mercimek" ile "Yeşil mercimek"). "Beyaz peynir" ile "Kaşar peyniri" farklı besindir.
+        /// </summary>
+        private static bool AyniBesininCesidi(PlanBesini a, PlanBesini b)
+        {
+            var aSozcukler = Sozcukler(a.Ad);
+            return aSozcukler.Count > 0 && aSozcukler.ToHashSet().SetEquals(Sozcukler(b.Ad));
         }
 
         /// <summary>Asıl besinin yerine geçebilecek besinler: aynı grup, uygun, benzer kalori dağılımı ve protein.</summary>
-        private IEnumerable<PlanBesini> Adaylar(PlanBesini asil, double enCokFark)
+        private IEnumerable<PlanBesini> Adaylar(PlanBesini asil, double enCokFark, decimal proteinPayi,
+            decimal enAzProteinPayi)
         {
             foreach (var aday in besinler.Values)
             {
@@ -437,7 +463,7 @@ public static class PlanMotoru
                 var porsiyon = _porsiyon.GetValueOrDefault(asil.BesinId, 100m) / 100m;
                 var asilProtein = asil.Protein100 * porsiyon;
                 var proteinFarki = Math.Abs(asilProtein - aday.Protein100 * oran * porsiyon);
-                if (proteinFarki > Math.Max(EnAzProteinPayi, asilProtein * ProteinPayi))
+                if (proteinFarki > Math.Max(enAzProteinPayi, asilProtein * proteinPayi))
                 {
                     continue;
                 }
