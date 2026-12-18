@@ -60,13 +60,22 @@ public static class ListeOkuyucu
     {
         var bos = new OkunanListe(false, null, null, [], []);
         JsonDocument belge;
+        var temiz = KodBloguTemizle(metin);
         try
         {
-            belge = JsonDocument.Parse(KodBloguTemizle(metin));
+            belge = JsonDocument.Parse(temiz);
         }
         catch (JsonException)
         {
-            return bos;
+            // Model iç içe dizilerde bazen bir parantezi unutuyor ("...,200,0]}}" yerine "...,200,0]]}}").
+            try
+            {
+                belge = JsonDocument.Parse(ParantezleriTamamla(temiz));
+            }
+            catch (JsonException)
+            {
+                return bos;
+            }
         }
 
         using (belge)
@@ -415,6 +424,77 @@ public static class ListeOkuyucu
 
         metin = metin.Trim();
         return metin.Length > enFazla ? metin[..enFazla].TrimEnd() : metin;
+    }
+
+    /// <summary>
+    /// Eksik kapanış parantezlerini tamamlar: yanlış yerde kapanan bir "}" ya da "]" görülünce önce açık kalanları
+    /// kapatır, metnin sonunda da açık kalan her şeyi kapatır. Fazla kapanışlar atılır. Metinlerin (tırnak içi)
+    /// içine dokunmaz. Yalnızca JSON okunamadığında kullanılır.
+    /// </summary>
+    public static string ParantezleriTamamla(string json)
+    {
+        var sonuc = new System.Text.StringBuilder(json.Length + 8);
+        var acik = new Stack<char>();
+        var metinde = false;
+        var kacis = false;
+        foreach (var c in json)
+        {
+            if (metinde)
+            {
+                sonuc.Append(c);
+                if (kacis)
+                {
+                    kacis = false;
+                }
+                else if (c == '\\')
+                {
+                    kacis = true;
+                }
+                else if (c == '"')
+                {
+                    metinde = false;
+                }
+
+                continue;
+            }
+
+            switch (c)
+            {
+                case '"':
+                    metinde = true;
+                    sonuc.Append(c);
+                    break;
+                case '{' or '[':
+                    acik.Push(c);
+                    sonuc.Append(c);
+                    break;
+                case '}' or ']':
+                    var acan = c == '}' ? '{' : '[';
+                    if (!acik.Contains(acan))
+                    {
+                        break; // Eşi olmayan fazla kapanış.
+                    }
+
+                    while (acik.Peek() != acan)
+                    {
+                        sonuc.Append(acik.Pop() == '{' ? '}' : ']');
+                    }
+
+                    acik.Pop();
+                    sonuc.Append(c);
+                    break;
+                default:
+                    sonuc.Append(c);
+                    break;
+            }
+        }
+
+        while (acik.Count > 0)
+        {
+            sonuc.Append(acik.Pop() == '{' ? '}' : ']');
+        }
+
+        return sonuc.ToString();
     }
 
     /// <summary>Model yanıtı ```json ... ``` içine aldıysa çıkarır.</summary>
