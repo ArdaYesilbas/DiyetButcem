@@ -82,6 +82,7 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
                 break;
             }
 
+            var denemeBasi = sure.Elapsed;
             using var zaman = CancellationTokenSource.CreateLinkedTokenSource(iptal);
             zaman.CancelAfter(kalan < ModelBasinaSure ? kalan : ModelBasinaSure);
             using var istek = new HttpRequestMessage(HttpMethod.Post,
@@ -99,8 +100,8 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
             catch (OperationCanceledException) when (!iptal.IsCancellationRequested)
             {
                 kodlar.Add("zaman aşımı");
-                logger.LogWarning("Gemini {Model} zamanında yanıt vermedi ({Saniye:0} sn), sıradaki model denenecek.",
-                    model, sure.Elapsed.TotalSeconds);
+                logger.LogWarning("Gemini {Model} {Saniye:0} sn'de yanıt vermedi (düşünme: {Duzey}), sıradaki model denenecek.",
+                    model, (sure.Elapsed - denemeBasi).TotalSeconds, dusunmeGonder ? ayarlar.DusunmeDuzeyi : "varsayılan");
                 continue;
             }
             catch (HttpRequestException ex)
@@ -114,9 +115,13 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
             {
                 if (yanit.IsSuccessStatusCode)
                 {
-                    var metin = MetniCikar(await yanit.Content.ReadAsStringAsync(iptal));
-                    logger.LogInformation("Gemini {Model} {Saniye:0.0} sn'de yanıt verdi (düşünme: {Duzey}).", model,
-                        sure.Elapsed.TotalSeconds, dusunmeGonder ? ayarlar.DusunmeDuzeyi : "varsayılan");
+                    var yanitJson = await yanit.Content.ReadAsStringAsync(iptal);
+                    var metin = MetniCikar(yanitJson);
+                    // Süre ve token sayıları, okumanın neden uzun sürdüğünü anlamak için (düşünce mi, çıktı mı).
+                    logger.LogInformation(
+                        "Gemini {Model} {Saniye:0.0} sn'de yanıt verdi (toplam {Toplam:0.0} sn, düşünme: {Duzey}, {Token}).",
+                        model, (sure.Elapsed - denemeBasi).TotalSeconds, sure.Elapsed.TotalSeconds,
+                        dusunmeGonder ? ayarlar.DusunmeDuzeyi : "varsayılan", TokenOzeti(yanitJson));
                     return metin is null
                         ? new GeminiSonucu(GeminiDurumu.BosYanit, Model: model, Ayrinti: "boş yanıt")
                         : new GeminiSonucu(GeminiDurumu.Tamam, metin, model);
@@ -161,6 +166,28 @@ public class GeminiIstemcisi(HttpClient http, YapayZekaAyarlari ayarlar, ILogger
         var ayrinti = kodlar.Count == 0 ? "süre doldu" : string.Join(", ", kodlar);
         logger.LogWarning("Gemini okuması başarısız: {Ayrinti}", ayrinti);
         return new GeminiSonucu(kotaDoldu ? GeminiDurumu.KotaDoldu : GeminiDurumu.Ulasilamadi, Ayrinti: ayrinti);
+    }
+
+    /// <summary>Yanıttaki token sayıları: "girdi 2100, düşünce 800, çıktı 1500 token". Okunamazsa boş.</summary>
+    public static string TokenOzeti(string yanitJson)
+    {
+        try
+        {
+            using var belge = JsonDocument.Parse(yanitJson);
+            if (!belge.RootElement.TryGetProperty("usageMetadata", out var kullanim)
+                || kullanim.ValueKind != JsonValueKind.Object)
+            {
+                return "";
+            }
+
+            int Say(string ad) => kullanim.TryGetProperty(ad, out var d) && d.TryGetInt32(out var n) ? n : 0;
+            return $"girdi {Say("promptTokenCount")}, düşünce {Say("thoughtsTokenCount")}, " +
+                   $"çıktı {Say("candidatesTokenCount")} token";
+        }
+        catch (JsonException)
+        {
+            return "";
+        }
     }
 
     /// <summary>
