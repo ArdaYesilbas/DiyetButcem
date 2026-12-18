@@ -286,6 +286,12 @@ class _ListeDuzenleEkraniState extends State<ListeDuzenleEkrani> {
                 onPressed: _kaydediliyor ? null : _sil,
                 icon: const Icon(Icons.delete_outline),
               ),
+            // Uzun listede alttaki düğmeye inmeden kaydetmek için.
+            IconButton(
+              tooltip: 'Listeyi kaydet',
+              onPressed: _kaydediliyor ? null : _kaydet,
+              icon: const Icon(Icons.check),
+            ),
           ],
         ),
         body: SafeArea(

@@ -226,8 +226,9 @@ class _PlanOlusturEkraniState extends State<PlanOlusturEkrani> {
         else
           Text(
             'Bütçen ${paraYaz(profil.butce!)} / ${profil.aylik ? 'ay' : 'hafta'}. Bu plan için '
-            '${paraYaz(planButcesi)}. Plan bütçeyi aşarsa pahalı besinler aynı gruptan, kalorisi ve proteini '
-            'yakın daha ucuz besinlerle değişir; miktarlar azaltılmaz.',
+            '${paraYaz(planButcesi)}. Plan bütçeyi aşarsa pahalı besinler aynı türden (balık yerine balık), '
+            'kalorisi ve proteini yakın daha ucuz besinlerle değişir; zeytinyağı ve salata sebzeleri değişmez, '
+            'miktarlar azaltılmaz.',
             style: TextStyle(color: renkler.onSurfaceVariant),
           ),
         if (_hataMesaji != null) ...[
