@@ -2,6 +2,7 @@ import 'package:diyetbutcem/ekranlar/liste_duzenle_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/modeller/liste.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
+import 'package:diyetbutcem/servisler/liste_on_kontrolu.dart';
 import 'package:diyetbutcem/servisler/liste_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
 import 'package:diyetbutcem/yardimcilar/bicim.dart';
@@ -120,6 +121,7 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
             've telefon bilgileri gönderilmeden silinir; fotoğraf bizde saklanmaz.\n\n'
             'Ücretsiz hizmette Google, gönderilen içeriği ürünlerini geliştirmek için kullanabilir ve çalışanları '
             'inceleyebilir. Fotoğrafta adın, telefon numaran gibi kişisel bilgiler görünmesin.\n\n'
+            'Günde 10 liste okutabilirsin; fotoğraftan liste çıkmazsa hakkından düşülmez.\n\n'
             'Bu özellik 18 yaşından büyükler içindir. İstemezsen listeyi elle girebilirsin.',
           ),
         ),
@@ -132,9 +134,27 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
     return onay == true;
   }
 
-  Future<void> _fotograftanOku(ImageSource kaynak) async {
-    if (!await _onayIste() || !mounted) return;
+  /// Telefondaki kontrol fotoğrafta liste göremezse sorulur. El yazısı listeleri telefon okuyamayabilir; o yüzden
+  /// yine de gönderilebilir (liste çıkmazsa hak düşmez).
+  Future<bool> _yineDeGonderilsinMi(OnKontrol sonuc) async {
+    final yineDe = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(sonuc == OnKontrol.yaziYok ? 'Fotoğrafta yazı göremedim' : 'Bu bir diyet listesine benzemiyor'),
+        content: const Text(
+          'Listenin tamamı görünecek şekilde, aydınlık bir yerde net bir fotoğraf çekmeyi dene. Liste el yazısıysa '
+          'telefon okuyamamış olabilir; yine de gönderebilirsin. Fotoğraftan liste çıkmazsa hakkından düşülmez.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Başka fotoğraf')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yine de gönder')),
+        ],
+      ),
+    );
+    return yineDe == true;
+  }
 
+  Future<void> _fotograftanOku(ImageSource kaynak) async {
     XFile? dosya;
     try {
       // Küçültülmüş JPEG: yükleme hızlı olsun, yazılar yine okunsun.
@@ -144,6 +164,14 @@ class _ListelerSekmesiState extends State<ListelerSekmesi> {
       return;
     }
     if (dosya == null || !mounted) return;
+
+    // Önce telefonda bakılır: liste değilse sunucuya hiç gitmez.
+    setState(() => _mesgul = true);
+    final onKontrol = await fotografiOnKontrolEt(dosya.path);
+    if (!mounted) return;
+    setState(() => _mesgul = false);
+    if (onKontrol != OnKontrol.liste && !await _yineDeGonderilsinMi(onKontrol)) return;
+    if (!mounted || !await _onayIste() || !mounted) return;
 
     setState(() => _mesgul = true);
     try {

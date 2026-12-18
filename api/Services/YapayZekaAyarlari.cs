@@ -14,8 +14,17 @@ public class YapayZekaAyarlari
     /// </summary>
     public List<string> Modeller { get; set; } = [];
 
-    /// <summary>Bir kullanıcının 24 saatte okutabileceği fotoğraf sayısı.</summary>
+    /// <summary>
+    /// Bir kullanıcının 24 saatte okutabileceği liste sayısı. Yalnızca liste çıkan okumalar sayılır: fotoğrafta liste
+    /// bulunamazsa ya da Google'a ulaşılamazsa hak düşmez.
+    /// </summary>
     public int KisiBasinaGunluk { get; set; } = 10;
+
+    /// <summary>
+    /// Bir kullanıcının 24 saatteki bütün denemeleri (liste çıkmayanlar dahil). Liste olmayan fotoğraflarla ücretsiz
+    /// katmanın günlük sınırı tüketilmesin diye.
+    /// </summary>
+    public int KisiBasinaDenemeGunluk { get; set; } = 30;
 
     /// <summary>Bütün kullanıcıların 24 saatteki toplamı (ücretsiz katmanın günlük sınırının altında tutulur).</summary>
     public int GunlukToplam { get; set; } = 200;

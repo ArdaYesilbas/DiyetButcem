@@ -42,6 +42,8 @@ dependencies:
   google_sign_in: ^7.2.0
   # Diyet listesinin fotoğrafını kameradan ya da galeriden almak için
   image_picker: ^1.2.4
+  # Fotoğrafı göndermeden önce telefonda yazı var mı diye bakmak için (internet gerekmez)
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test:

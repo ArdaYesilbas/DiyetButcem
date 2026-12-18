@@ -342,14 +342,17 @@ Google ile giriş için Google Cloud'da **DiyetButcem** projesi var (<https://co
 1. `api` klasöründe `dotnet run`. Fotoğraftan okuma için `appsettings.Local.json`'da `YapayZeka:Anahtar` olmalı
    (`Docs/Yayinlama.md`, 11. bölüm).
 2. Android Studio'da üstte çıkan **Pub get**'e bas (ya da `mobil` klasöründe `flutter pub get`): yeni paketler
-   `google_sign_in` ve `image_picker`. Sonra `flutter run --dart-define=API_TABAN=http://10.0.2.2:5000`.
+   `google_sign_in`, `image_picker` ve `google_mlkit_text_recognition`. Yeni Android paketleri eklendiği için
+   çalışan uygulamayı **■ Stop** ile durdurup baştan derle; yeniden başlatmak (hot restart) yetmez. Sonra
+   `flutter run --dart-define=API_TABAN=http://10.0.2.2:5000`.
 3. **Google ile giriş:** giriş ekranında **Google ile devam et** → hesabını seç. Emülatörde Ayarlar → Hesaplar'dan
    bir Google hesabı açık olmalı (Play Store'lu emülatör). Aynı e-postayla şifreli bir hesabın varsa Google hesabı
    ona bağlanır; yoksa yeni hesap açılır ve e-posta kodu istenmez.
 4. **Profil → Sevmediğin besinler:** üstteki çiplerden birine dokun; yanında 🚫 çıkar ("kesin"). Kesin besinler
    alerji gibi hiçbir planda yer almaz.
 5. **Listelerim → Liste ekle → Galeriden seç:** bilgisayardaki bir liste fotoğrafını emülatör penceresine sürükleyip
-   bırakırsan galeriye gider. Onay penceresinde **Onaylıyorum**; yarım dakika kadar sonra okunan liste açılır.
+   bırakırsan galeriye gider. Fotoğraf önce telefonda okunur; listeye benzemiyorsa "Yine de gönder" diye sorulur.
+   Onay penceresinde **Onaylıyorum**; yarım dakika kadar sonra okunan liste açılır.
    Kırmızı kalemlere dokunup besini ve miktarı düzelt, **Listeyi kaydet**. **Elle gir** ile kalemleri tek tek de
    ekleyebilirsin; her öğünün yanındaki ⊕ yeni kalem açar.
 6. **Planım → Plan oluştur:** listeyi, süreyi (1 hafta / 1 ay) ve başlangıç gününü seç. Profilde bütçe girilmiş
@@ -366,7 +369,8 @@ Google ile giriş için Google Cloud'da **DiyetButcem** projesi var (<https://co
 | Hesap seçildikten sonra hata, ya da hiç hesap gösterilmiyor | Gmail, Audience'taki test kullanıcıları arasında değil | Audience → Test users → Add users |
 | "Google ile giriş şu an kapalı" (503) | `appsettings.json`'da `Google:IstemciKimligi` boş | Depodaki `appsettings.json`'u kullan |
 | "Fotoğraftan okuma şu an kapalı" (503) | `YapayZeka:Anahtar` yok | `appsettings.Local.json`'a anahtarı ekle |
-| "Bugünlük fotoğraf okuma hakkın doldu" (429) | Kişi başı günde 10 okuma | Listeyi elle gir ya da ertesi gün dene |
+| "Bugünlük fotoğraf okuma hakkın doldu" (429) | Kişi başı günde 10 liste okunur (liste çıkmayanlar sayılmaz); liste çıkmayanlar dahil en fazla 30 deneme | Listeyi elle gir ya da ertesi gün dene |
+| Eski ekran açılıyor, Google düğmesi yok | Uygulama yeni paketlerle baştan derlenmemiş | **■ Stop**, sonra `flutter run`; olmazsa `flutter clean` ve yeniden `flutter run` |
 | Plan oluştururken "önce bütçeni gir" | Profilde bütçe yok | Profil → bütçeyi gir |
 | `Invalid column name 'GoogleId'` ya da `'Kesin'` | 05 scripti bu veritabanında çalışmamış | Bu bölümün "Veritabanı" adımı |
 

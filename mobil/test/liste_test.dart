@@ -1,6 +1,7 @@
 import 'package:diyetbutcem/ekranlar/liste_duzenle_ekrani.dart';
 import 'package:diyetbutcem/modeller/besin.dart';
 import 'package:diyetbutcem/modeller/liste.dart';
+import 'package:diyetbutcem/servisler/liste_on_kontrolu.dart';
 import 'package:diyetbutcem/yardimcilar/bicim.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,20 @@ void main() {
     expect(sut.gramHesapla(120, 'g'), 120);
     expect(sut.gramHesapla(1, 'kase'), isNull);
     expect(sut.gramHesapla(0, 'g'), isNull);
+  });
+
+  test('Telefondaki ön kontrol: liste, yazısız fotoğraf ve başka bir yazı', () {
+    expect(
+      listeBenzerligi('KAHVALTI\n1 su bardağı yarım yağlı süt\n2 dilim tam buğday ekmeği\nÖĞLE: 150 g ızgara tavuk'),
+      OnKontrol.liste,
+    );
+    expect(listeBenzerligi('Ara öğün: 1 orta boy elma ya da 10 adet badem'), OnKontrol.liste);
+    expect(listeBenzerligi(''), OnKontrol.yaziYok);
+    expect(listeBenzerligi('EXIT 12'), OnKontrol.yaziYok);
+    expect(
+      listeBenzerligi('Fatura no 2026/118 toplam tutar KDV dahil 1.250 TL son ödeme tarihi 25 Aralık'),
+      OnKontrol.listeyeBenzemiyor,
+    );
   });
 
   test('Biçimler Türkçe', () {

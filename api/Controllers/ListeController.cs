@@ -192,7 +192,8 @@ public class ListeController(
     /// <summary>
     /// Diyet listesinin fotoğrafını okur ve kaydedilmemiş bir taslak döner; kullanıcı düzeltip POST ile kaydeder.
     /// Fotoğraf, içindeki konum ve cihaz bilgileri silinerek Gemini'ye gönderilir ve hiçbir yerde saklanmaz.
-    /// Kişi başına günde 10 okuma (ayarlanabilir); fazlasında 429.
+    /// Kişi başına günde 10 liste okunabilir (ayarlanabilir); fotoğrafta liste çıkmazsa hak düşmez. Liste çıkmayanlar
+    /// dahil günde en fazla 30 deneme. Fazlasında 429.
     /// </summary>
     [HttpPost("oku")]
     [Consumes("multipart/form-data")]
@@ -252,21 +253,23 @@ public class ListeController(
         var ikiGunOnce = simdi.AddDays(-2);
         await db.ListeOkuma.Where(o => o.Tarih < ikiGunOnce).ExecuteDeleteAsync(iptal);
 
-        var kisininkiler = await db.ListeOkuma.AsNoTracking()
+        var denemeler = await db.ListeOkuma.AsNoTracking()
             .Where(o => o.KullaniciId == kullaniciId && o.Tarih > gunOnce)
             .OrderBy(o => o.Tarih)
-            .Select(o => o.Tarih)
+            .Select(o => new { o.Tarih, o.Basarili })
             .ToListAsync(iptal);
-        if (kisininkiler.Count >= yapayZeka.KisiBasinaGunluk)
+        var okunanlar = denemeler.Where(o => o.Basarili).Select(o => o.Tarih).ToList();
+        if (okunanlar.Count >= yapayZeka.KisiBasinaGunluk)
         {
-            var bekle = (int)Math.Ceiling((kisininkiler[^yapayZeka.KisiBasinaGunluk].AddDays(1) - simdi).TotalSeconds);
-            Response.Headers.RetryAfter = Math.Max(60, bekle).ToString();
-            return StatusCode(StatusCodes.Status429TooManyRequests, new
-            {
-                mesaj = $"Bugünlük fotoğraf okuma hakkın doldu (günde {yapayZeka.KisiBasinaGunluk}). Listeyi elle " +
-                        "girebilir ya da yarın tekrar deneyebilirsin.",
-                bekleSaniye = Math.Max(60, bekle)
-            });
+            return GunlukSinir(okunanlar, yapayZeka.KisiBasinaGunluk, simdi,
+                $"Bugünlük fotoğraf okuma hakkın doldu (günde {yapayZeka.KisiBasinaGunluk} liste). Listeyi elle " +
+                "girebilir ya da yarın tekrar deneyebilirsin.");
+        }
+
+        if (denemeler.Count >= yapayZeka.KisiBasinaDenemeGunluk)
+        {
+            return GunlukSinir(denemeler.Select(o => o.Tarih).ToList(), yapayZeka.KisiBasinaDenemeGunluk, simdi,
+                "Bugün çok fazla fotoğraf denedin. Listeyi elle girebilir ya da yarın tekrar deneyebilirsin.");
         }
 
         if (await db.ListeOkuma.CountAsync(o => o.Tarih > gunOnce, iptal) >= yapayZeka.GunlukToplam)
@@ -282,7 +285,8 @@ public class ListeController(
         var besinler = await OkumaBesinleri(iptal);
         var talimat = ListeOkuyucu.Talimat(besinler.Select(b => b.Ad));
         var sonuc = await gemini.GorselOkuAsync(talimat, gorsel, tur, iptal);
-        var kalanHak = Math.Max(0, yapayZeka.KisiBasinaGunluk - kisininkiler.Count - 1);
+        // Bu okuma başarılı olursa hak bir azalır.
+        var kalanHak = Math.Max(0, yapayZeka.KisiBasinaGunluk - okunanlar.Count - 1);
 
         switch (sonuc.Durum)
         {
@@ -316,6 +320,17 @@ public class ListeController(
 
         var baslik = okunan.Baslik ?? $"Liste {TurkiyeSaati(simdi):dd.MM.yyyy}";
         return Ok(new ListeTaslagiYaniti(baslik, okunan.DiyetTuru, okunan.Kalemler, okunan.Uyarilar, kalanHak));
+    }
+
+    /// <summary>
+    /// Günlük sınır doldu: 429 ve en eski sayılan okumanın 24 saati dolana kadar beklenecek süre.
+    /// </summary>
+    private ObjectResult GunlukSinir(List<DateTime> tarihler, int sinir, DateTime simdi, string mesaj)
+    {
+        // Sıralı listede sınırı dolduran en eski okuma düşünce yeni hak açılır.
+        var bekle = Math.Max(60, (int)Math.Ceiling((tarihler[^sinir].AddDays(1) - simdi).TotalSeconds));
+        Response.Headers.RetryAfter = bekle.ToString();
+        return StatusCode(StatusCodes.Status429TooManyRequests, new { mesaj, bekleSaniye = bekle });
     }
 
     /// <summary>

@@ -45,7 +45,7 @@ plan kalemini değiştirme ve Google Play kapalı testi.
 | POST | `/api/listeler` | Yeni liste (elle ya da fotoğraftan okunup düzeltilmiş); gram ev ölçüsünden hesaplanır |
 | PUT | `/api/listeler/{id}` | Listeyi verilen hâliyle değiştirir |
 | DELETE | `/api/listeler/{id}` | Listeyi siler (yapılmış planlar durur) |
-| POST | `/api/listeler/oku` | Liste fotoğrafını Gemini ile okur, kaydedilmemiş taslak döner; açık onay ister, kişi başı günde 10 |
+| POST | `/api/listeler/oku` | Liste fotoğrafını Gemini ile okur, kaydedilmemiş taslak döner; açık onay ister. Kişi başı günde 10 liste (liste çıkmayan fotoğraf sayılmaz), en fazla 30 deneme |
 | GET | `/api/planlar` | Kullanıcının planları |
 | GET | `/api/planlar/{id}` | Plan: gün gün öğünler, gramlar, maliyetler, değişen besinler ve nedenleri |
 | POST | `/api/planlar` | Listeden bütçeye göre plan; `Idempotency-Key` başlığıyla tekrar denemek ikinci plan açmaz |
@@ -68,6 +68,7 @@ Flutter uygulaması ──HTTPS + JWT──▶ .NET 10 Web API ──EF Core─�
 - **Uygulama (Flutter):** Ekranlar, `StatefulWidget` + `setState`, token güvenli depoda (`flutter_secure_storage`). Fotoğrafı yüklemeden önce küçültür.
 - **API (.NET 10, controller tabanlı):** JWT ve roller (Admin, Uye), plan oluşturma ve besin değiştirme, LLM'e vekillik, hız sınırı.
 - **Veritabanı (SQL Server):** Database First. Tablolar `veritabani/` klasöründeki scriptlerle kurulur, C# sınıfları scaffold ile üretilir.
+- **Fotoğraf önce telefonda denetlenir.** Google ML Kit ile telefonda (internetsiz) yazı okunur; öğün, ölçü ya da besin adı gibi en az iki ipucu yoksa kullanıcıya sorulur, böylece liste olmayan fotoğraf sunucuya gitmez.
 - **Yapay zekâ yalnızca listeyi okur, hesap yapmaz.** Fotoğraf, içindeki konum ve cihaz bilgileri silinerek Gemini'ye gider ve saklanmaz; kullanıcı her seferinde onay verir. Bütçe ve besin hesabı veritabanındaki değerlerle API'de yapılır; telefon modele hiç bağlanmaz, anahtar sunucuda durur.
 - **Plan motoru (`api/Planlama/PlanMotoru.cs`):** Listedeki "veya"lı seçenekler günlere sırayla dağılır. Alerjen içeren ve kesin kaçınılan besinler aynı gruptan, enerjisinin protein/yağ/karbonhidrat dağılımı ve porsiyondaki proteini yakın bir besinle değişir (yoksa plandan çıkar); sevilmeyenler mümkünse değişir. Plan bütçeyi aşarsa en çok tasarruf sağlayan besinden başlayarak aynı türden (ekmek yerine ekmek), planda olmayan, daha ucuz besinler seçilir. Kalori hep aynı kalır: miktarlar azaltılmaz. Vegan, vejetaryen ve ketojenik listelerde yalnızca türe uygun besin önerilir.
 
