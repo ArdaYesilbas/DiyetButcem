@@ -21,6 +21,8 @@ void main() {
   testWidgets('Giriş ekranından kayıt ekranına geçilir', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: GirisEkrani()));
 
+    // Google düğmesiyle ekran uzadı: bağlantı görünür olsun diye kaydırılır.
+    await tester.ensureVisible(find.text('Hesabın yok mu? Kayıt ol'));
     await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
     await tester.pumpAndSettle();
 

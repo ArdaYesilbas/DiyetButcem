@@ -11,15 +11,17 @@ public partial class Kullanici
 
     public string Email { get; set; } = null!;
 
-    public byte[] SifreSalt { get; set; } = null!;
+    public byte[]? SifreSalt { get; set; }
 
-    public byte[] SifreHash { get; set; } = null!;
+    public byte[]? SifreHash { get; set; }
 
     public int YetkiId { get; set; }
 
     public DateTime OlusturmaTarihi { get; set; }
 
     public bool EpostaDogrulandi { get; set; }
+
+    public string? GoogleId { get; set; }
 
     public virtual ICollection<DiyetListesi> DiyetListesi { get; set; } = new List<DiyetListesi>();
 
@@ -28,6 +30,8 @@ public partial class Kullanici
     public virtual ICollection<DogrulamaKodu> DogrulamaKodu { get; set; } = new List<DogrulamaKodu>();
 
     public virtual ICollection<KullaniciSevmedigi> KullaniciSevmedigi { get; set; } = new List<KullaniciSevmedigi>();
+
+    public virtual ICollection<ListeOkuma> ListeOkuma { get; set; } = new List<ListeOkuma>();
 
     public virtual KullaniciTercih? KullaniciTercih { get; set; }
 

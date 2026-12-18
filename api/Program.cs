@@ -58,6 +58,22 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti, sql =>
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<DogrulamaKoduServisi>();
 
+// Google ile giriş: Google Cloud'daki web istemcisinin kimliği appsettings.json'da (gizli değil). Boşsa uç 503 döner.
+var googleAyarlari = builder.Configuration.GetSection(GoogleAyarlari.Bolum).Get<GoogleAyarlari>() ?? new GoogleAyarlari();
+builder.Services.AddSingleton(googleAyarlari);
+builder.Services.AddSingleton<GoogleKimlikDogrulayici>();
+
+// Diyet listesi fotoğrafını okuyan Gemini API. Anahtar yalnızca appsettings.Local/Production.json'da durur;
+// yoksa fotoğraftan okuma 503 döner, elle giriş çalışır.
+var yapayZekaAyarlari = builder.Configuration.GetSection(YapayZekaAyarlari.Bolum).Get<YapayZekaAyarlari>()
+    ?? new YapayZekaAyarlari();
+builder.Services.AddSingleton(yapayZekaAyarlari);
+builder.Services.AddHttpClient<GeminiIstemcisi>(c =>
+{
+    c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+    c.Timeout = TimeSpan.FromSeconds(90);
+});
+
 builder.Services.AddControllers();
 
 builder.Services

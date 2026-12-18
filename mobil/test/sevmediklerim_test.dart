@@ -67,6 +67,50 @@ void main() {
     expect(find.text('Kaydet (1)'), findsOneWidget);
   });
 
+  testWidgets('Çipe dokununca besin kesin olur; kaydederken kesinler ayrıca gider', (tester) async {
+    List<int>? kaydedilen;
+    List<int>? kaydedilenKesin;
+    // Ekran kaydedince kapanır (Navigator.pop); altında bir ekran olsun diye düğmeyle açılır.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<Profil>(
+                  builder: (_) => SevmediklerimEkrani(
+                    profil: profil,
+                    besinleriGetir: () async => besinler,
+                    kaydet: (idler, kesinler) async {
+                      kaydedilen = idler;
+                      kaydedilenKesin = kesinler;
+                      return profil;
+                    },
+                  ),
+                ),
+              ),
+              child: const Text('Aç'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.block), findsNothing);
+    await tester.tap(find.widgetWithText(InputChip, 'Brokoli'));
+    await tester.pump();
+    expect(find.byIcon(Icons.block), findsOneWidget);
+
+    await tester.tap(find.text('Kaydet (1)'));
+    await tester.pumpAndSettle();
+    expect(kaydedilen, [1]);
+    expect(kaydedilenKesin, [1]);
+    expect(find.text('Aç'), findsOneWidget);
+  });
+
   testWidgets('Grup süzgeci yalnızca o gruptaki besinleri gösterir', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: SevmediklerimEkrani(profil: profil, besinleriGetir: () async => besinler)),

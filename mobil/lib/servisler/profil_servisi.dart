@@ -40,8 +40,12 @@ class ProfilServisi {
   }
 
   /// Sevmediği besinleri verilen listeyle değiştirir; boş liste hepsini kaldırır.
-  Future<Profil> sevmedikleriKaydet(List<int> besinIdleri) async {
-    final veri = await _api.put('/api/profil/sevmediklerim', govde: {'besinIdleri': besinIdleri});
+  /// [kesinIdleri]: bunlardan hiçbir planda yer almayacak olanlar (alerji gibi).
+  Future<Profil> sevmedikleriKaydet(List<int> besinIdleri, List<int> kesinIdleri) async {
+    final veri = await _api.put(
+      '/api/profil/sevmediklerim',
+      govde: {'besinIdleri': besinIdleri, 'kesinIdleri': kesinIdleri},
+    );
     return Profil.fromJson(veri as Map<String, dynamic>);
   }
 }

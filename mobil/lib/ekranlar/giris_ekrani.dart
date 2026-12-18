@@ -1,3 +1,4 @@
+import 'package:diyetbutcem/bilesenler/google_dugmesi.dart';
 import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
 import 'package:diyetbutcem/ekranlar/kayit_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/sifremi_unuttum_ekrani.dart';
@@ -10,7 +11,7 @@ import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:flutter/material.dart';
 
-/// E-posta ve şifreyle giriş ekranı.
+/// E-posta ve şifreyle ya da Google hesabıyla giriş ekranı.
 class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key});
 
@@ -175,6 +176,8 @@ class _GirisEkraniState extends State<GirisEkrani> {
                           )
                         : Text(bekliyor ? 'Bekle (${_bekleme.kalanSaniye} sn)' : 'Giriş yap'),
                   ),
+                  const _YaDaAyraci(),
+                  GoogleDugmesi(etkin: !yukleniyor, hataGoster: _hataGoster),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: yukleniyor ? null : _kayitEkraninaGit,
@@ -185,6 +188,27 @@ class _GirisEkraniState extends State<GirisEkrani> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _YaDaAyraci extends StatelessWidget {
+  const _YaDaAyraci();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text('ya da', style: Theme.of(context).textTheme.bodySmall),
+          ),
+          const Expanded(child: Divider()),
+        ],
       ),
     );
   }

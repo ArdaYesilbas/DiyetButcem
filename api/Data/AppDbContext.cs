@@ -34,6 +34,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<ListeKalemi> ListeKalemi { get; set; }
 
+    public virtual DbSet<ListeOkuma> ListeOkuma { get; set; }
+
     public virtual DbSet<PlanKalemi> PlanKalemi { get; set; }
 
     public virtual DbSet<RefreshToken> RefreshToken { get; set; }
@@ -165,8 +167,13 @@ public partial class AppDbContext : DbContext
         {
             entity.HasIndex(e => e.Email, "UQ_Kullanici_Email").IsUnique();
 
+            entity.HasIndex(e => e.GoogleId, "UX_Kullanici_GoogleId")
+                .IsUnique()
+                .HasFilter("([GoogleId] IS NOT NULL)");
+
             entity.Property(e => e.AdSoyad).HasMaxLength(100);
             entity.Property(e => e.Email).HasMaxLength(150);
+            entity.Property(e => e.GoogleId).HasMaxLength(64);
             entity.Property(e => e.OlusturmaTarihi)
                 .HasPrecision(0)
                 .HasDefaultValueSql("(sysutcdatetime())", "DF_Kullanici_OlusturmaTarihi");
@@ -247,6 +254,19 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.DiyetListesi).WithMany(p => p.ListeKalemi)
                 .HasForeignKey(d => d.DiyetListesiId)
                 .HasConstraintName("FK_ListeKalemi_DiyetListesi");
+        });
+
+        modelBuilder.Entity<ListeOkuma>(entity =>
+        {
+            entity.HasIndex(e => e.Tarih, "IX_ListeOkuma_Tarih");
+
+            entity.Property(e => e.Tarih)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ListeOkuma_Tarih");
+
+            entity.HasOne(d => d.Kullanici).WithMany(p => p.ListeOkuma)
+                .HasForeignKey(d => d.KullaniciId)
+                .HasConstraintName("FK_ListeOkuma_Kullanici");
         });
 
         modelBuilder.Entity<PlanKalemi>(entity =>

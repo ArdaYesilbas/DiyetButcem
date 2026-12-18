@@ -1,20 +1,27 @@
 import 'package:diyetbutcem/modeller/profil.dart';
 
-/// Profilde listelenen besin: yalnızca adı ve grubu (API'deki BesinOzetYaniti).
+/// Profildeki sevmediği besin: adı, grubu ve kesin kaçınılıp kaçınılmadığı (API'deki SevmedikYaniti).
 class BesinOzet {
-  const BesinOzet({required this.besinId, required this.ad, required this.grup});
+  const BesinOzet({required this.besinId, required this.ad, required this.grup, this.kesin = false});
 
   factory BesinOzet.fromJson(Map<String, dynamic> json) {
     return BesinOzet(
       besinId: json['besinId'] as int,
       ad: json['ad'] as String,
       grup: json['grup'] as String,
+      // Eski sürüm API bu alanı göndermez.
+      kesin: json['kesin'] as bool? ?? false,
     );
   }
 
   final int besinId;
   final String ad;
   final String grup;
+
+  /// Kesin kaçınılır: alerji gibi hiçbir planda yer almaz. false ise mümkünse yerine başka besin gelir.
+  final bool kesin;
+
+  BesinOzet kesinIle(bool yeni) => BesinOzet(besinId: besinId, ad: ad, grup: grup, kesin: yeni);
 }
 
 /// Ev ölçüsü: "1 su bardağı" = 206,3 g gibi. Gram, besinin yenilebilir kısmıdır.
@@ -121,8 +128,27 @@ class Besin {
   /// Fiyatı kaynakta bulunamayan besinde null.
   final BesinFiyat? fiyat;
 
+  /// [miktar] tane [birim]in gramı. Birim "g" ya da "ml" ise miktarın kendisi; besinin ev ölçülerinden biriyse
+  /// ("su bardağı" ya da "1 su bardağı") miktar çarpı ölçünün gramı. Hesaplanamazsa null.
+  double? gramHesapla(double miktar, String birim) {
+    if (miktar <= 0) return null;
+    final sade = olcuAdi(birim).toLowerCase();
+    if (sade == 'g' || sade == 'ml') return miktar;
+    for (final olcu in olculer) {
+      if (olcuAdi(olcu.birim).toLowerCase() == sade) return miktar * olcu.gram;
+    }
+    // "adet" → "adet (orta)" gibi.
+    for (final olcu in olculer) {
+      if (olcuAdi(olcu.birim).toLowerCase().startsWith('$sade ')) return miktar * olcu.gram;
+    }
+    return null;
+  }
+
   /// Değerlerin kaynağı: "TürKomp #128" ya da "USDA SR28 #11529".
   final String? kaynak;
 
   BesinOzet get ozet => BesinOzet(besinId: besinId, ad: ad, grup: grup);
 }
+
+/// Ev ölçüsünün ekrandaki adı: "1 su bardağı" → "su bardağı".
+String olcuAdi(String birim) => birim.startsWith('1 ') ? birim.substring(2) : birim;

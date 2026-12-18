@@ -8,7 +8,8 @@ public record AlerjenYaniti(int AlerjenId, string Ad);
 /// <summary>
 /// Profil ekranının bütün bilgisi. Butce null ise kullanıcı henüz bütçe girmemiştir.
 /// AlerjiOnayi: kullanıcı alerji bilgisinin saklanmasına açık rıza vermiş mi (KVKK, sağlık verisi).
-/// Sevmedikler: planlarda önerilmeyecek besinler, Türkçe alfabe sırasıyla.
+/// Sevmedikler: planlarda önerilmeyecek besinler, Türkçe alfabe sırasıyla. Kesin olanlar hiçbir planda yer almaz;
+/// diğerleri mümkünse değiştirilir.
 /// </summary>
 public record ProfilYaniti(
     string AdSoyad,
@@ -17,7 +18,10 @@ public record ProfilYaniti(
     string Donem,
     bool AlerjiOnayi,
     IReadOnlyList<AlerjenYaniti> Alerjenler,
-    IReadOnlyList<BesinOzetYaniti> Sevmedikler);
+    IReadOnlyList<SevmedikYaniti> Sevmedikler);
+
+/// <summary>Sevmediği besin. Kesin: alerji gibi hiçbir planda yer almaz (yerine benzeri gelir ya da çıkarılır).</summary>
+public record SevmedikYaniti(int BesinId, string Ad, string Grup, bool Kesin);
 
 public class ProfilGuncelleIstegi
 {

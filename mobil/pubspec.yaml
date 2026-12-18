@@ -38,6 +38,10 @@ dependencies:
   http: ^1.6.0
   # Token'ları telefonda şifreli saklamak için (Android Keystore)
   flutter_secure_storage: ^11.2.0
+  # Google ile giriş (Android'de Credential Manager)
+  google_sign_in: ^7.2.0
+  # Diyet listesinin fotoğrafını kameradan ya da galeriden almak için
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

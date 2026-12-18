@@ -1,3 +1,4 @@
+import 'package:diyetbutcem/bilesenler/google_dugmesi.dart';
 import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
@@ -164,10 +165,12 @@ class _KayitEkraniState extends State<KayitEkrani> {
                         )
                       : Text(bekliyor ? 'Bekle (${_bekleme.kalanSaniye} sn)' : 'Kayıt ol'),
                 ),
+                const _YaDaAyraci(),
+                GoogleDugmesi(etkin: !yukleniyor, hataGoster: _hataGoster),
                 const SizedBox(height: 16),
                 Text(
-                  'Kayıttan sonra e-postana 6 haneli bir doğrulama kodu göndereceğiz. Bütçeni ve '
-                  'alerjilerini doğrulamadan sonra profilinden gireceksin.',
+                  'Kayıttan sonra e-postana 6 haneli bir doğrulama kodu göndereceğiz. Google ile devam edersen '
+                  'kod gerekmez. Bütçeni ve alerjilerini sonra profilinden gireceksin.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -175,6 +178,27 @@ class _KayitEkraniState extends State<KayitEkrani> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _YaDaAyraci extends StatelessWidget {
+  const _YaDaAyraci();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text('ya da', style: Theme.of(context).textTheme.bodySmall),
+          ),
+          const Expanded(child: Divider()),
+        ],
       ),
     );
   }

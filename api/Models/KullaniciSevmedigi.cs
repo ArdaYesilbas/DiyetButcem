@@ -11,6 +11,8 @@ public partial class KullaniciSevmedigi
 
     public DateTime EklenmeTarihi { get; set; }
 
+    public bool Kesin { get; set; }
+
     public virtual Besin Besin { get; set; } = null!;
 
     public virtual Kullanici Kullanici { get; set; } = null!;

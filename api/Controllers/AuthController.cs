@@ -1,4 +1,5 @@
-// [KİMLİK KODU] Kayıt, giriş, oturum yenileme, çıkış, "ben kimim", e-posta doğrulama ve şifre sıfırlama uçları.
+// [KİMLİK KODU] Kayıt, giriş, Google ile giriş, oturum yenileme, çıkış, "ben kimim", e-posta doğrulama ve şifre
+// sıfırlama uçları.
 using DiyetButcemApi.Data;
 using DiyetButcemApi.DTOs;
 using DiyetButcemApi.Helpers;
@@ -18,6 +19,8 @@ public class AuthController(
     AppDbContext db,
     TokenService tokenService,
     DogrulamaKoduServisi kodServisi,
+    GoogleAyarlari googleAyarlari,
+    GoogleKimlikDogrulayici googleDogrulayici,
     ILogger<AuthController> logger) : ControllerBase
 {
     private const string UyeYetkisi = "Uye";
@@ -25,6 +28,10 @@ public class AuthController(
 
     // Şifre sıfırlamada hangi hatanın olduğu söylenmez: e-postanın kayıtlı olup olmadığı buradan anlaşılmasın.
     private const string GecersizSifirlamaKoduMesaji = "Kod hatalı ya da süresi dolmuş. Yeni kod isteyebilirsin.";
+
+    // Hesabın Google ile açılıp açılmadığı da söylenmez; ipucu herkese aynı gösterilir.
+    private const string HataliGirisMesaji =
+        "E-posta ya da şifre hatalı. Hesabını Google ile açtıysan \"Google ile devam et\" düğmesini kullan.";
 
     /// <summary>
     /// Yeni üye kaydı. Kayıt başarılıysa kullanıcı doğrudan oturum açmış olur ve e-postasına doğrulama kodu gider.
@@ -95,13 +102,118 @@ public class AuthController(
             .Include(k => k.Yetki)
             .SingleOrDefaultAsync(k => k.Email == email);
 
-        if (kullanici is null || !PasswordHelper.Dogrula(istek.Sifre, kullanici.SifreSalt, kullanici.SifreHash))
+        // Yalnızca Google ile açılmış hesabın şifresi yoktur; bu hesaplara şifreyle girilemez.
+        if (kullanici?.SifreSalt is not { } salt || kullanici.SifreHash is not { } kayitliOzet
+            || !PasswordHelper.Dogrula(istek.Sifre, salt, kayitliOzet))
         {
             // Hangisinin yanlış olduğunu söylemiyoruz.
-            return Unauthorized(new { mesaj = "E-posta ya da şifre hatalı." });
+            return Unauthorized(new { mesaj = HataliGirisMesaji });
         }
 
         return Ok(await OturumAc(kullanici, kullanici.Yetki.Ad));
+    }
+
+    /// <summary>
+    /// Google ile giriş ya da kayıt. Telefon, Google'dan aldığı kimlik belgesini (ID token) gönderir.
+    /// - Bu Google hesabı daha önce bir hesaba bağlandıysa o hesapla oturum açılır.
+    /// - Bağlı değilse ve aynı e-postayla açılmış bir hesap varsa Google hesabı ona bağlanır.
+    /// - Hiçbiri yoksa yeni hesap açılır (201). Google e-postayı doğruladığı için ayrıca kod gerekmez.
+    /// </summary>
+    [HttpPost("google")]
+    [EnableRateLimiting(HizSiniri.Kimlik)]
+    [ProducesResponseType<TokenYaniti>(StatusCodes.Status200OK)]
+    [ProducesResponseType<TokenYaniti>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<TokenYaniti>> Google(GoogleGirisIstegi istek, CancellationToken iptal)
+    {
+        if (!googleAyarlari.Tanimli)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { mesaj = "Google ile giriş şu an kapalı. E-posta ve şifreyle devam et." });
+        }
+
+        GoogleKimligi? kimlik;
+        try
+        {
+            kimlik = await googleDogrulayici.DogrulaAsync(istek.IdToken, iptal);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Google'ın anahtar listesine ulaşılamadı (ağ sorunu).
+            logger.LogWarning(ex, "Google kimlik belgesi doğrulanırken Google'a ulaşılamadı.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { mesaj = "Google'a şu an ulaşılamıyor. Biraz sonra tekrar dene." });
+        }
+
+        if (kimlik is null)
+        {
+            return Unauthorized(new { mesaj = "Google ile giriş doğrulanamadı. Tekrar dene." });
+        }
+
+        if (!kimlik.EpostaDogrulandi)
+        {
+            return Unauthorized(new { mesaj = "Google hesabının e-postası doğrulanmamış. E-posta ve şifreyle kayıt ol." });
+        }
+
+        var email = EpostaDuzenle(kimlik.Email);
+        var kullanici = await db.Kullanici.Include(k => k.Yetki)
+                .SingleOrDefaultAsync(k => k.GoogleId == kimlik.GoogleId, iptal)
+            ?? await db.Kullanici.Include(k => k.Yetki).SingleOrDefaultAsync(k => k.Email == email, iptal);
+
+        var yeniHesap = kullanici is null;
+        if (kullanici is null)
+        {
+            var uyeYetkisi = await db.Yetki.SingleOrDefaultAsync(y => y.Ad == UyeYetkisi, iptal)
+                ?? throw new InvalidOperationException(
+                    "Yetki tablosunda 'Uye' satırı yok. veritabani/02_temel_veri.sql çalıştırılmalı.");
+
+            kullanici = new Kullanici
+            {
+                AdSoyad = GoogleAdi(kimlik.Ad, email),
+                Email = email,
+                GoogleId = kimlik.GoogleId,
+                EpostaDogrulandi = true,
+                YetkiId = uyeYetkisi.YetkiId,
+                Yetki = uyeYetkisi,
+                KullaniciTercih = new KullaniciTercih { Donem = "Hafta" }
+            };
+            db.Kullanici.Add(kullanici);
+        }
+        else if (kullanici.GoogleId is null)
+        {
+            // Aynı e-postayla şifreli bir hesap var: Google hesabı ona bağlanır. E-posta hiç doğrulanmadıysa
+            // şifreyi koyan kişinin bu e-postanın sahibi olduğu kanıtlanmamıştır; o şifre ve açık oturumlar
+            // silinir (başkasının adına önceden açılmış hesaba karşı). Sahibi isterse "Şifremi unuttum" ile
+            // yeni şifre koyar.
+            if (!kullanici.EpostaDogrulandi)
+            {
+                kullanici.SifreSalt = null;
+                kullanici.SifreHash = null;
+                await OturumlariKapat(kullanici.KullaniciId);
+            }
+
+            kullanici.GoogleId = kimlik.GoogleId;
+            kullanici.EpostaDogrulandi = true;
+        }
+        else if (kullanici.GoogleId != kimlik.GoogleId)
+        {
+            return Conflict(new { mesaj = "Bu e-postanın hesabı başka bir Google hesabına bağlı. O hesapla dene." });
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(iptal);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // Aynı Google hesabıyla aynı anda iki istek geldi; ikincisi tekrar denediğinde girer.
+            return Conflict(new { mesaj = "Hesabın şu an oluşturuluyor. Birkaç saniye sonra tekrar dene." });
+        }
+
+        var yanit = await OturumAc(kullanici, kullanici.Yetki.Ad);
+        return yeniHesap ? CreatedAtAction(nameof(Ben), yanit) : Ok(yanit);
     }
 
     /// <summary>Erişim token'ının süresi dolunca uygulama refresh token ile yenisini alır.</summary>
@@ -372,6 +484,20 @@ public class AuthController(
         KodDurumu.DenemeBitti => "Çok fazla hatalı deneme yaptın. Yeni kod iste.",
         _ => "Geçerli bir kod yok. Yeni kod iste."
     };
+
+    /// <summary>
+    /// Google'daki ad soyad; Google göndermediyse e-postanın @ öncesi. Kayıt kuralına uysun diye 2-100 karakter.
+    /// </summary>
+    private static string GoogleAdi(string? ad, string email)
+    {
+        var aday = string.IsNullOrWhiteSpace(ad) ? email.Split('@')[0] : ad.Trim();
+        if (aday.Length > 100)
+        {
+            aday = aday[..100].TrimEnd();
+        }
+
+        return aday.Length >= 2 ? aday : "Kullanıcı";
+    }
 
     private static KullaniciYaniti Yanit(Kullanici k, string rol) =>
         new(k.KullaniciId, k.AdSoyad, k.Email, rol, k.EpostaDogrulandi);

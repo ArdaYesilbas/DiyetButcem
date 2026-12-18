@@ -129,5 +129,42 @@ Authorization: Bearer BURAYA_ACCESS_TOKEN
 Content-Type: application/json
 
 {
-  "besinIdleri": [72, 74]
+  "besinIdleri": [72, 74],
+  "kesinIdleri": [74]
 }
+
+### Diyet listelerim
+GET {{taban}}/api/listeler
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+
+### Elle liste: gram ev ölçüsünden hesaplanır ("su bardağı"); aynı öğünde aynı secenekNo "veya" demek
+POST {{taban}}/api/listeler
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "baslik": "Deneme listesi",
+  "kaynak": "Elle",
+  "kalemler": [
+    { "ogun": "kahvalti", "besinId": 6, "miktar": 1, "birim": "su bardağı" },
+    { "ogun": "kahvalti", "besinId": 1, "miktar": 2, "birim": "adet" },
+    { "ogun": "ara1", "besinId": 70, "miktar": 150, "birim": "g", "secenekNo": 1 },
+    { "ogun": "ara1", "besinId": 72, "miktar": 120, "birim": "g", "secenekNo": 1 },
+    { "ogun": "ogle", "besinId": 2, "miktar": 150, "birim": "g" }
+  ]
+}
+
+### Plan: listeden 7 günlük plan (Idempotency-Key her yeni plan için yeni bir GUID)
+POST {{taban}}/api/planlar
+Authorization: Bearer BURAYA_ACCESS_TOKEN
+Idempotency-Key: 3f2b8c1e-4d5a-4b6c-9e7f-0123456789ab
+Content-Type: application/json
+
+{
+  "diyetListesiId": 1,
+  "gunSayisi": 7
+}
+
+### Planlarım
+GET {{taban}}/api/planlar
+Authorization: Bearer BURAYA_ACCESS_TOKEN

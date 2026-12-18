@@ -306,3 +306,67 @@ gerekmiyor: `Models/Besin.cs`'e eklenen `Kaynak` özelliği scaffold'un üretece
 | API'de `Invalid column name 'Kaynak'` | 04 scripti bu veritabanında çalışmamış | Bu bölümün "Veritabanı" adımı |
 | Sevmediğin besinler ekranında liste boş | Besinler yüklenmemiş | 04 scriptini çalıştır |
 | SSMS'te `Besin grubu veritabanında yok` hatası | 02 scripti çalışmamış ya da yanlış veritabanı seçili | Üstteki listeden `DiyetButcemDb`'yi seç |
+
+## 10. Google ile giriş, listeler ve planı dene
+
+Önce Android Studio'da **Git > Pull** ile son kodu al.
+
+### Veritabanı
+
+SSMS'te `DiyetButcemDb` seçiliyken `veritabani\05_google_liste_plan.sql`'i çalıştır (F5). En alttaki kontrol
+satırı `1 1 1 1` göstermeli. Script şunları ekler: `Kullanici.GoogleId` (şifre sütunları artık boş olabilir; her
+hesapta şifre ya da Google'dan en az biri bulunur), `KullaniciSevmedigi.Kesin` ve fotoğraf okuma sınırı için
+`ListeOkuma` tablosu. Tekrar çalıştırmak güvenlidir.
+
+### Google Cloud (bir kez, 18 Aralık 2026'da yapıldı)
+
+Google ile giriş için Google Cloud'da **DiyetButcem** projesi var (<https://console.cloud.google.com/auth/overview>):
+
+- **Branding:** uygulama adı DiyetBütçem, kullanıcı türü External.
+- **Clients:** *Web application* türünde **DiyetBütçem API**. Kimliği `api/appsettings.json`'da
+  (`Google:IstemciKimligi`) ve `mobil/lib/sabitler.dart`'ta (`googleWebIstemciKimligi`) yazılı. Gizli değildir;
+  "Client secret" hiç kullanılmaz ve hiçbir yere yazılmaz.
+- **Clients:** *Android* türünde paket adı `com.diyetbutcem.app` ve bilgisayarın debug imza anahtarının SHA-1'i.
+  Uygulama başka bir bilgisayarda derlenirse o bilgisayarın SHA-1'i de ayrı bir Android istemcisi olarak eklenir:
+
+  ```powershell
+  & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+  ```
+
+- **Audience:** uygulama "Testing" durumunda; yalnızca **Test users** listesindeki Gmail hesapları Google ile
+  girebilir (en fazla 100). Hocanın ya da test edenlerin Gmail'i buraya eklenir. E-posta ve şifreyle giriş herkese
+  açıktır.
+
+### API ve uygulama
+
+1. `api` klasöründe `dotnet run`. Fotoğraftan okuma için `appsettings.Local.json`'da `YapayZeka:Anahtar` olmalı
+   (`Docs/Yayinlama.md`, 11. bölüm).
+2. Android Studio'da üstte çıkan **Pub get**'e bas (ya da `mobil` klasöründe `flutter pub get`): yeni paketler
+   `google_sign_in` ve `image_picker`. Sonra `flutter run --dart-define=API_TABAN=http://10.0.2.2:5000`.
+3. **Google ile giriş:** giriş ekranında **Google ile devam et** → hesabını seç. Emülatörde Ayarlar → Hesaplar'dan
+   bir Google hesabı açık olmalı (Play Store'lu emülatör). Aynı e-postayla şifreli bir hesabın varsa Google hesabı
+   ona bağlanır; yoksa yeni hesap açılır ve e-posta kodu istenmez.
+4. **Profil → Sevmediğin besinler:** üstteki çiplerden birine dokun; yanında 🚫 çıkar ("kesin"). Kesin besinler
+   alerji gibi hiçbir planda yer almaz.
+5. **Listelerim → Liste ekle → Galeriden seç:** bilgisayardaki bir liste fotoğrafını emülatör penceresine sürükleyip
+   bırakırsan galeriye gider. Onay penceresinde **Onaylıyorum**; yarım dakika kadar sonra okunan liste açılır.
+   Kırmızı kalemlere dokunup besini ve miktarı düzelt, **Listeyi kaydet**. **Elle gir** ile kalemleri tek tek de
+   ekleyebilirsin; her öğünün yanındaki ⊕ yeni kalem açar.
+6. **Planım → Plan oluştur:** listeyi, süreyi (1 hafta / 1 ay) ve başlangıç gününü seç. Profilde bütçe girilmiş
+   olmalı. Plan açılınca üstte tahmini maliyet ve bütçe, altta günler görünür; değişen besinlerin yanında ⇄ ve
+   nedeni ("Bütçe için değişti: Somon yerine") yazar.
+7. `mobil` klasöründe `flutter analyze` ve `flutter test`: `No issues found!` ve `All tests passed!`.
+
+### Sık hatalar
+
+| Ne oldu | Neden | Çözüm |
+| --- | --- | --- |
+| "Google ile giriş ayarlarında bir sorun var" | Bu bilgisayarın SHA-1'i ya da paket adı Google Cloud'daki Android istemcisinde yok | "Google Cloud" başlığındaki komutla SHA-1'i al, Clients'a Android istemcisi olarak ekle; birkaç dakika sonra dene |
+| "Google hesap seçimi açılamadı" | Telefonda/emülatörde Google hesabı yok | Ayarlar → Hesaplar → Google hesabı ekle |
+| Hesap seçildikten sonra hata, ya da hiç hesap gösterilmiyor | Gmail, Audience'taki test kullanıcıları arasında değil | Audience → Test users → Add users |
+| "Google ile giriş şu an kapalı" (503) | `appsettings.json`'da `Google:IstemciKimligi` boş | Depodaki `appsettings.json`'u kullan |
+| "Fotoğraftan okuma şu an kapalı" (503) | `YapayZeka:Anahtar` yok | `appsettings.Local.json`'a anahtarı ekle |
+| "Bugünlük fotoğraf okuma hakkın doldu" (429) | Kişi başı günde 10 okuma | Listeyi elle gir ya da ertesi gün dene |
+| Plan oluştururken "önce bütçeni gir" | Profilde bütçe yok | Profil → bütçeyi gir |
+| `Invalid column name 'GoogleId'` ya da `'Kesin'` | 05 scripti bu veritabanında çalışmamış | Bu bölümün "Veritabanı" adımı |
+

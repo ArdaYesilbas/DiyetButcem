@@ -9,8 +9,9 @@ import 'package:diyetbutcem/yardimcilar/arama.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:flutter/material.dart';
 
-/// Sevmediği besinlerin seçimi. Seçilen besinler planlarda önerilmez, yerine aynı gruptan başka besin gelir.
-/// Alerjiden farklı olarak bu bir tercihtir, sağlık verisi değildir; rıza gerekmez.
+/// Sevmediği besinlerin seçimi. Seçilen besinlerin yerine planda mümkünse aynı gruptan başka besin gelir.
+/// "Kesin" işaretlenenler alerji gibi hiçbir planda yer almaz. Alerjiden farklı olarak bu bir tercihtir,
+/// sağlık verisi değildir; rıza gerekmez.
 ///
 /// Besinlerin hepsi bir kez yüklenir (yüz kadar); arama ve grup süzgeci telefonda yapılır, yazarken
 /// sunucuya istek gitmez. Kaydedince güncel profille geri döner (Navigator.pop).
@@ -23,7 +24,7 @@ class SevmediklerimEkrani extends StatefulWidget {
   final Future<List<Besin>> Function()? besinleriGetir;
 
   /// Testlerde sunucuya gitmeden kaydetmek için. Verilmezse profil servisiyle kaydedilir.
-  final Future<Profil> Function(List<int> besinIdleri)? kaydet;
+  final Future<Profil> Function(List<int> besinIdleri, List<int> kesinIdleri)? kaydet;
 
   @override
   State<SevmediklerimEkrani> createState() => _SevmediklerimEkraniState();
@@ -121,6 +122,14 @@ class _SevmediklerimEkraniState extends State<SevmediklerimEkrani> {
     });
   }
 
+  /// Çipe dokununca besin kesin kaçınılacaklar arasına girer ya da çıkar.
+  void _kesinDegistir(BesinOzet besin) {
+    setState(() {
+      _hataMesaji = null;
+      _secili[besin.besinId] = besin.kesinIle(!besin.kesin);
+    });
+  }
+
   void _aramayiTemizle() {
     _aramaKutusu.clear();
     setState(() => _aranan = '');
@@ -135,7 +144,8 @@ class _SevmediklerimEkraniState extends State<SevmediklerimEkrani> {
 
     try {
       final idler = _secili.keys.toList();
-      final profil = await (widget.kaydet ?? ProfilServisi().sevmedikleriKaydet)(idler);
+      final kesinler = [for (final besin in _secili.values) if (besin.kesin) besin.besinId];
+      final profil = await (widget.kaydet ?? ProfilServisi().sevmedikleriKaydet)(idler, kesinler);
       if (!mounted) return;
       Navigator.pop(context, profil);
     } on ApiHatasi catch (hata) {
@@ -224,7 +234,8 @@ class _SevmediklerimEkraniState extends State<SevmediklerimEkrani> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Text(
-                  'Seçtiğin besinler planlarında önerilmez; yerine aynı gruptan başka bir besin gelir.',
+                  'Seçtiğin besinlerin yerine planında mümkünse aynı gruptan başka bir besin gelir. Aşağıdaki '
+                  'çiplerden birine dokunursan o besin "kesin" olur: alerji gibi hiçbir planda yer almaz.',
                   style: TextStyle(color: renkler.onSurfaceVariant),
                 ),
               ),
@@ -238,6 +249,11 @@ class _SevmediklerimEkraniState extends State<SevmediklerimEkrani> {
                       for (final besin in _secili.values)
                         InputChip(
                           label: Text(besin.ad),
+                          avatar: besin.kesin ? const Icon(Icons.block) : null,
+                          showCheckmark: false,
+                          selected: besin.kesin,
+                          tooltip: besin.kesin ? 'Kesin: hiçbir planda yer almaz' : 'Dokun: kesin kaçın',
+                          onSelected: _kaydediliyor ? null : (_) => _kesinDegistir(besin),
                           onDeleted: _kaydediliyor
                               ? null
                               : () => setState(() => _secili.remove(besin.besinId)),

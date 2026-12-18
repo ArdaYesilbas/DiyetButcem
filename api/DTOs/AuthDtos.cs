@@ -29,6 +29,14 @@ public class GirisIstegi
     public string Sifre { get; set; } = "";
 }
 
+/// <summary>Telefonun Google'dan aldığı kimlik belgesi (ID token). Sunucu Google'ın anahtarlarıyla doğrular.</summary>
+public class GoogleGirisIstegi
+{
+    [Required(ErrorMessage = "Google kimlik belgesi gerekli.")]
+    [StringLength(4096, ErrorMessage = "Google kimlik belgesi çok uzun.")]
+    public string IdToken { get; set; } = "";
+}
+
 /// <summary>Oturum yenileme ve çıkışta telefonun gönderdiği refresh token.</summary>
 public class RefreshTokenIstegi
 {

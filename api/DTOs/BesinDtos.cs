@@ -32,13 +32,17 @@ public record BesinYaniti(
 
 public record BesinGrubuYaniti(int BesinGrubuId, string Ad, int BesinSayisi);
 
-/// <summary>Profilde listelenen besin: yalnızca adı ve grubu.</summary>
-public record BesinOzetYaniti(int BesinId, string Ad, string Grup);
-
 public class SevmedikGuncelleIstegi
 {
     /// <summary>Sevmediği besinlerin yeni listesi. Boş liste: hepsini kaldır.</summary>
     [Required(ErrorMessage = "Besin listesi gerekli.")]
     [MaxLength(200, ErrorMessage = "En fazla 200 besin seçilebilir.")]
     public List<int> BesinIdleri { get; set; } = [];
+
+    /// <summary>
+    /// Bunlardan kesin kaçınılacak olanlar: alerji gibi hiçbir planda yer almaz. Eski uygulama sürümü göndermez;
+    /// gönderilmezse hiçbiri kesin değildir.
+    /// </summary>
+    [MaxLength(200, ErrorMessage = "En fazla 200 besin seçilebilir.")]
+    public List<int>? KesinIdleri { get; set; }
 }

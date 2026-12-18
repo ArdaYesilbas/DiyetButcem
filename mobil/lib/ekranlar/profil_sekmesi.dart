@@ -163,7 +163,7 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
         : profil.alerjenler.map((a) => a.ad).join(', ');
     final sevmedikMetni = profil.sevmedikler.isEmpty
         ? 'Seçmedin. Seçtiğin besinler planına girmez.'
-        : profil.sevmedikler.map((b) => b.ad).join(', ');
+        : profil.sevmedikler.map((b) => b.kesin ? '${b.ad} (kesin)' : b.ad).join(', ');
 
     return RefreshIndicator(
       onRefresh: _yukle,

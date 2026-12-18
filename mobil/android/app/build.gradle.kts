@@ -17,8 +17,8 @@ android {
     defaultConfig {
         // Google Play'deki kalıcı kimlik. Uygulama yayınlandıktan sonra değiştirilemez.
         applicationId = "com.diyetbutcem.app"
-        // flutter_secure_storage en az Android 6.0 (API 23) istiyor.
-        minSdk = maxOf(flutter.minSdkVersion, 23)
+        // flutter_secure_storage en az Android 6.0 (API 23), image_picker Android 7.0 (API 24) istiyor.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

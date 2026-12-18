@@ -56,12 +56,61 @@ class ApiIstemci {
 
   Future<dynamic> get(String yol) => _gonder('GET', yol);
 
-  Future<dynamic> post(String yol, {Object? govde, bool yetkili = true}) =>
-      _gonder('POST', yol, govde: govde, yetkili: yetkili);
+  /// [ekBasliklar]: ör. plan oluştururken "Idempotency-Key".
+  Future<dynamic> post(
+    String yol, {
+    Object? govde,
+    bool yetkili = true,
+    Map<String, String>? ekBasliklar,
+  }) =>
+      _gonder('POST', yol, govde: govde, yetkili: yetkili, ekBasliklar: ekBasliklar);
 
   Future<dynamic> put(String yol, {Object? govde}) => _gonder('PUT', yol, govde: govde);
 
   Future<dynamic> delete(String yol) => _gonder('DELETE', yol);
+
+  /// Dosya gönderir (multipart/form-data): [alanAdi] dosyanın, [alanlar] diğer form alanlarının adıdır.
+  /// Oturum yenileme ve hata çevirisi diğer isteklerle aynıdır; bekleme süresi [zamanAsimi] kadardır.
+  Future<dynamic> dosyaGonder(
+    String yol, {
+    required List<int> bayt,
+    required String alanAdi,
+    required String dosyaAdi,
+    Map<String, String> alanlar = const {},
+    Duration zamanAsimi = istekZamanAsimi,
+    bool tekrarMi = false,
+  }) async {
+    final istek = http.MultipartRequest('POST', Uri.parse('$apiTaban$yol'))
+      ..headers['Accept'] = 'application/json'
+      ..fields.addAll(alanlar)
+      ..files.add(http.MultipartFile.fromBytes(alanAdi, bayt, filename: dosyaAdi));
+    final token = await _depo.erisimTokeni();
+    if (token != null) istek.headers['Authorization'] = 'Bearer $token';
+
+    final yanit = await _cevir(() async => http.Response.fromStream(await _http.send(istek)), zamanAsimi);
+
+    final yenilenebilir = yanit.statusCode == 401 || yanit.statusCode == 403;
+    if (yenilenebilir && !tekrarMi && await _oturumuYenile()) {
+      // Çok parçalı istek bir kez gönderilebilir: yenisi kurulur.
+      return dosyaGonder(
+        yol,
+        bayt: bayt,
+        alanAdi: alanAdi,
+        dosyaAdi: dosyaAdi,
+        alanlar: alanlar,
+        zamanAsimi: zamanAsimi,
+        tekrarMi: true,
+      );
+    }
+
+    final veri = _jsonCoz(yanit);
+    if (yanit.statusCode >= 200 && yanit.statusCode < 300) return veri;
+    throw ApiHatasi(
+      _hataMesaji(veri, yanit.statusCode),
+      durumKodu: yanit.statusCode,
+      bekleSaniye: _bekleSuresi(yanit, veri),
+    );
+  }
 
   Future<dynamic> _gonder(
     String metot,
@@ -69,8 +118,9 @@ class ApiIstemci {
     Object? govde,
     bool yetkili = true,
     bool tekrarMi = false,
+    Map<String, String>? ekBasliklar,
   }) async {
-    final basliklar = <String, String>{'Accept': 'application/json'};
+    final basliklar = <String, String>{'Accept': 'application/json', ...?ekBasliklar};
     if (govde != null) {
       basliklar['Content-Type'] = 'application/json; charset=utf-8';
     }
@@ -90,7 +140,7 @@ class ApiIstemci {
     // bir kez yenileyip aynı isteği tekrarla.
     final yenilenebilir = yanit.statusCode == 401 || yanit.statusCode == 403;
     if (yenilenebilir && yetkili && !tekrarMi && await _oturumuYenile()) {
-      return _gonder(metot, yol, govde: govde, yetkili: yetkili, tekrarMi: true);
+      return _gonder(metot, yol, govde: govde, yetkili: yetkili, tekrarMi: true, ekBasliklar: ekBasliklar);
     }
 
     final veri = _jsonCoz(yanit);
@@ -120,16 +170,23 @@ class ApiIstemci {
     Uri adres,
     Map<String, String> basliklar,
     String? govde,
-  ) async {
-    try {
-      final istek = switch (metot) {
+  ) {
+    return _cevir(
+      () => switch (metot) {
         'GET' => _http.get(adres, headers: basliklar),
         'POST' => _http.post(adres, headers: basliklar, body: govde),
         'PUT' => _http.put(adres, headers: basliklar, body: govde),
         'DELETE' => _http.delete(adres, headers: basliklar),
         _ => throw ArgumentError.value(metot, 'metot'),
-      };
-      return await istek.timeout(istekZamanAsimi);
+      },
+      istekZamanAsimi,
+    );
+  }
+
+  /// İsteği [sure] kadar bekler; zaman aşımı ve bağlantı hatalarını Türkçe [ApiHatasi]'na çevirir.
+  Future<http.Response> _cevir(Future<http.Response> Function() istek, Duration sure) async {
+    try {
+      return await istek().timeout(sure);
     } on TimeoutException {
       throw const ApiHatasi('Sunucu zamanında yanıt vermedi. Bağlantını kontrol edip tekrar dene.');
     } on IOException {

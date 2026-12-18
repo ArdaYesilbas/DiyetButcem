@@ -101,7 +101,9 @@ public class ProfilController(AppDbContext db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ProfilYaniti>> SevmedikleriGuncelle(SevmedikGuncelleIstegi istek)
     {
-        var idler = istek.BesinIdleri.Distinct().ToList();
+        // Kesin işaretli besin listede yoksa da eklenir.
+        var kesinler = (istek.KesinIdleri ?? []).ToHashSet();
+        var idler = istek.BesinIdleri.Concat(kesinler).Distinct().ToList();
         var bulunan = await db.Besin.CountAsync(b => b.Aktif && idler.Contains(b.BesinId));
         if (bulunan != idler.Count)
         {
@@ -115,11 +117,16 @@ public class ProfilController(AppDbContext db) : ControllerBase
 
         var mevcut = await db.KullaniciSevmedigi.Where(s => s.KullaniciId == kullaniciId).ToListAsync();
         db.KullaniciSevmedigi.RemoveRange(mevcut.Where(s => !idler.Contains(s.BesinId)));
+        foreach (var kalan in mevcut.Where(s => idler.Contains(s.BesinId)))
+        {
+            kalan.Kesin = kesinler.Contains(kalan.BesinId);
+        }
+
         var kalanlar = mevcut.Select(s => s.BesinId).ToHashSet();
         // EklenmeTarihi verilmez: veritabanı varsayılanı (SYSUTCDATETIME) yazar.
         db.KullaniciSevmedigi.AddRange(idler
             .Where(id => !kalanlar.Contains(id))
-            .Select(id => new KullaniciSevmedigi { KullaniciId = kullaniciId, BesinId = id }));
+            .Select(id => new KullaniciSevmedigi { KullaniciId = kullaniciId, BesinId = id, Kesin = kesinler.Contains(id) }));
         await db.SaveChangesAsync();
 
         var kullanici = await ProfilYukle(izle: false);
@@ -164,9 +171,8 @@ public class ProfilController(AppDbContext db) : ControllerBase
                 .Select(a => new AlerjenYaniti(a.AlerjenId, a.Ad))
                 .ToList(),
             k.KullaniciSevmedigi
-                .Select(s => s.Besin)
-                .OrderBy(b => b.Ad, Siralama.Turkce)
-                .Select(b => new BesinOzetYaniti(b.BesinId, b.Ad, b.BesinGrubu.Ad))
+                .OrderBy(s => s.Besin.Ad, Siralama.Turkce)
+                .Select(s => new SevmedikYaniti(s.BesinId, s.Besin.Ad, s.Besin.BesinGrubu.Ad, s.Kesin))
                 .ToList());
     }
 }

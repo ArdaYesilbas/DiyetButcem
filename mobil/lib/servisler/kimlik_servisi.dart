@@ -1,9 +1,10 @@
 import 'package:diyetbutcem/modeller/kullanici.dart';
 import 'package:diyetbutcem/modeller/token_yaniti.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
+import 'package:diyetbutcem/servisler/google_girisi.dart';
 import 'package:diyetbutcem/servisler/token_deposu.dart';
 
-/// Kayıt, giriş, oturum kontrolü, çıkış, e-posta doğrulama ve şifre sıfırlama işlemleri.
+/// Kayıt, giriş (e-posta ya da Google), oturum kontrolü, çıkış, e-posta doğrulama ve şifre sıfırlama işlemleri.
 class KimlikServisi {
   final ApiIstemci _api = ApiIstemci.ornek;
   final TokenDeposu _depo = TokenDeposu();
@@ -27,6 +28,15 @@ class KimlikServisi {
       govde: {'email': email, 'sifre': sifre},
       yetkili: false,
     );
+    return _oturumuKaydet(veri);
+  }
+
+  /// Google hesabıyla giriş ya da kayıt. Kullanıcı hesap seçmekten vazgeçerse null döner.
+  /// Google e-postayı doğruladığı için doğrulama kodu gerekmez.
+  Future<Kullanici?> googleIleGiris() async {
+    final belge = await GoogleGirisi.kimlikBelgesiAl();
+    if (belge == null) return null;
+    final veri = await _api.post('/api/auth/google', govde: {'idToken': belge}, yetkili: false);
     return _oturumuKaydet(veri);
   }
 
@@ -85,6 +95,7 @@ class KimlikServisi {
   Future<void> cikisYap() async {
     final refreshToken = await _depo.yenilemeTokeni();
     await _depo.temizle();
+    await GoogleGirisi.cikis();
     if (refreshToken == null) return;
 
     try {

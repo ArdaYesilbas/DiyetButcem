@@ -264,8 +264,9 @@ API'yi yeniden yüklemek gerekmez.
 
 ## 11. Yapay zekâ anahtarı (Gemini, bir kez)
 
-Diyet listesinin fotoğrafını okumak için Google'ın Gemini API'si kullanılacak (4. hafta). Anahtar önceden alınıp
-sunucuya konur; kodu gelene kadar API bu bölümü okumaz, yani şimdi eklemek bir şeyi değiştirmez.
+Diyet listesinin fotoğrafını okumak için Google'ın Gemini API'si kullanılır (18 Aralık 2026 sürümünden beri).
+Anahtar yoksa API yine çalışır; yalnızca fotoğraftan okuma "şu an kapalı" der. Hangi modellerin sırayla
+deneneceği ve günlük sınırlar (kişi başı 10, toplam 200) `appsettings.json`'daki `YapayZeka` bölümündedir.
 
 1. **Anahtarı al:** <https://aistudio.google.com/apikey> adresinde Google hesabınla giriş yap. İlk girişte şartları
    kabul et (Google AI Studio 18 yaş ve üstü içindir; hesapta yaş doğrulanmış olmalı). **API anahtarı oluştur**
@@ -300,12 +301,34 @@ Kurallar:
   önce kullanıcıdan onay alacak ve listedeki adı soyadı kapatmasını isteyecek; fotoğraf sunucuda saklanmaz.
 - Sınırlar anahtar başına değil proje başınadır; günlük sınır gece yarısı (ABD Pasifik saati) sıfırlanır.
 
+## 12. Google ile giriş, listeler ve plan (18 Aralık 2026)
+
+**Sıra:** önce veritabanı, sonra paket. Yeni API `GoogleId`, `Kesin` sütunlarını ve `ListeOkuma` tablosunu kullanır;
+script çalışmadan yüklenirse giriş ve profil 500 verir. Eski API bu değişikliklerle sorunsuz çalışır.
+
+1. **Veritabanı:** sunucudaki veritabanında `veritabani\05_google_liste_plan.sql`'i çalıştır; en altta `1 1 1 1`
+   görünmeli (18 Aralık'ta çalıştırıldı).
+2. **Paket:** 4. bölümdeki komutlarla paketi hazırla. Yeni NuGet paketi yok; yüklenecekler `DiyetButcemApi.dll`,
+   `DiyetButcemApi.pdb` ve `appsettings.json` (Google istemci kimliği ve Gemini model listesi eklendi; gizli bilgi
+   içermez). `appsettings.Production.json`'a dokunulmaz.
+3. **Dene:** `/api/durum` açılmalı; `/api/listeler` ve `/api/planlar` girişsiz açılınca 401 vermeli (404 ise eski
+   sürüm çalışıyor). Uygulamada Google ile giriş, fotoğraftan liste okuma ve plan oluşturma denenir
+   (`Docs/Kurulum.md`, 10. bölüm).
+
+Google Play'e yüklerken: Play, uygulamayı kendi anahtarıyla imzalar (Play App Signing). Play Console → **Test ve
+yayınla → Uygulama bütünlüğü → Uygulama imzalama** sayfasındaki "Uygulama imzalama anahtarı sertifikası"nın SHA-1'i,
+Google Cloud'da ayrı bir Android istemcisi olarak eklenmeli; yoksa Play'den indirilen uygulamada Google ile giriş
+çalışmaz.
+
 ## Sık hatalar
 
 | Ne oldu | Neden | Çözüm |
 | --- | --- | --- |
 | `appsettings.Production.json`'u düzenledikten sonra giriş yapılamıyor ya da 500 | Dosyada virgül, tırnak ya da süslü parantez eksik | Kod düzenleyicide 11. bölümdeki şekle göre düzelt, kaydet |
 | Profil ya da besin uçları 500, günlükte `Invalid column name 'Kaynak'` | 04 scripti sunucu veritabanında çalışmamış | 10. bölüm 1. adım |
+| Giriş ya da profil 500, günlükte `Invalid column name 'GoogleId'` ya da `'Kesin'` | 05 scripti sunucu veritabanında çalışmamış | 12. bölüm 1. adım |
+| Play'den indirilen uygulamada Google ile giriş çalışmıyor | Play'in imza anahtarının SHA-1'i Google Cloud'da yok | 12. bölümün son paragrafı |
+| Fotoğraftan okuma hep "şu an ulaşılamıyor" | Gemini anahtarı geçersiz ya da modellerin adı değişmiş | Hata günlüğünde `Gemini` satırlarına bak: 400/403 anahtar, 404 model adı; `appsettings.json`'daki `YapayZeka:Modeller`'i güncelle |
 | HTTP 500.30, "ASP.NET Core app failed to start" | `appsettings.Production.json` yok ya da hatalı, veritabanına bağlanılamıyor | Aşağıdaki "Hata günlüğü"nü aç, ilk hatayı oku |
 | HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 4. adım: atanmış uygulama havuzunu aç |
 | HTTP 500.19 | `web.config` okunamadı | `web.config` bozulduysa paketi yeniden yükle; sürerse Turkticaret'e sor |
