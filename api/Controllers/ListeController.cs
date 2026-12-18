@@ -326,7 +326,11 @@ public class ListeController(
         var okunan = ListeOkuyucu.Coz(sonuc.Metin!, besinler);
         if (!okunan.ListeMi)
         {
-            logger.LogInformation("Fotoğrafta liste bulunamadı (model {Model}).", sonuc.Model);
+            // Model uzun bir yanıt yazıp da liste çıkmadıysa biçim anlaşılamamıştır: nedenini görmek için yanıtın başı
+            // günlüğe yazılır (listede kişisel bilgi olmaz, talimat bunu yasaklıyor).
+            var metin = sonuc.Metin ?? "";
+            logger.LogWarning("Fotoğrafta liste bulunamadı (model {Model}, yanıt {Uzunluk} karakter): {Bas}", sonuc.Model,
+                metin.Length, metin.Length > 1500 ? metin[..1500] : metin);
             return UnprocessableEntity(new
             {
                 mesaj = "Fotoğrafta bir diyet listesi bulamadım. Listenin tamamı görünen, net bir fotoğraf çek ya da listeyi elle gir."

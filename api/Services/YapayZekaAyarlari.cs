@@ -10,8 +10,8 @@ public class YapayZekaAyarlari
 
     /// <summary>
     /// Sırayla denenen modeller. İlki bulunamazsa, kotası dolmuşsa ya da zamanında yanıt vermezse sonraki denenir.
-    /// İkinci sırada Flash-Lite durur: daha hızlıdır, ilki yavaş kaldığında kalan sürede yetişir. "-latest" adları
-    /// Google'ın en yeni modellerini gösterir; model adları değişince kod değişmeden çalışmaya devam eder.
+    /// İlk sırada Flash-Lite durur: 19 Aralık 2026'da listeyi 2 saniyede okurken Flash 55 saniyede yanıt veremedi.
+    /// "-latest" adları Google'ın en yeni modellerini gösterir; model adları değişince kod değişmeden çalışır.
     /// </summary>
     public List<string> Modeller { get; set; } = [];
 

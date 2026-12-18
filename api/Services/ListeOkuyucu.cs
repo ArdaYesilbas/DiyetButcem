@@ -262,48 +262,111 @@ public static class ListeOkuyucu
         decimal? Secenek);
 
     /// <summary>
-    /// Kalemleri okur: {"ogunler": {"kahvalti": [[metin, besin, yemek, miktar, birim, gram, secenek], ...]}} ya da
-    /// eski biçim {"kalemler": [{"ogun": ..., "metin": ...}]}. İkisi de yoksa null.
+    /// Kalemleri okur. Beklenen: {"ogunler": {"kahvalti": [[metin, besin, yemek, miktar, birim, gram, secenek]]}}.
+    /// Modeller bazen biraz farklı yazıyor; bunlar da okunur: "ogunler" dizi ({"ogun": "kahvalti", "kalemler": [...]}
+    /// ya da {"kahvalti": [...]}), kalem nesne ({"metin": ..., "besin": ...}), 7'şerli düz dizi ve eski biçim
+    /// {"kalemler": [{"ogun": ..., "metin": ...}]}. Hiçbiri yoksa null.
     /// </summary>
     private static List<HamKalem>? HamKalemler(JsonElement kok)
     {
-        if (kok.TryGetProperty("ogunler", out var ogunler) && ogunler.ValueKind == JsonValueKind.Object)
+        var liste = new List<HamKalem>();
+        var bulundu = false;
+        if (kok.TryGetProperty("ogunler", out var ogunler))
         {
-            var liste = new List<HamKalem>();
-            foreach (var ogun in ogunler.EnumerateObject())
+            bulundu = true;
+            if (ogunler.ValueKind == JsonValueKind.Object)
             {
-                if (ogun.Value.ValueKind != JsonValueKind.Array)
+                foreach (var ogun in ogunler.EnumerateObject())
                 {
-                    continue;
+                    KalemleriEkle(liste, ogun.Name, ogun.Value);
                 }
-
-                foreach (var d in ogun.Value.EnumerateArray())
+            }
+            else if (ogunler.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var oge in ogunler.EnumerateArray())
                 {
-                    if (d.ValueKind != JsonValueKind.Array)
+                    if (oge.ValueKind != JsonValueKind.Object)
                     {
                         continue;
                     }
 
-                    var n = d.GetArrayLength();
-                    JsonElement? Al(int i) => i < n ? d[i] : null;
-                    liste.Add(new HamKalem(ogun.Name, MetinDegeri(Al(0)), MetinDegeri(Al(1)), Dogru(Al(2)),
-                        SayiDegeri(Al(3)), MetinDegeri(Al(4)), SayiDegeri(Al(5)), SayiDegeri(Al(6))));
+                    var ad = Metin(oge, "ogun") ?? Metin(oge, "ad");
+                    foreach (var alan in oge.EnumerateObject())
+                    {
+                        KalemleriEkle(liste, ad ?? alan.Name, alan.Value);
+                    }
                 }
             }
-
-            return liste;
         }
 
         if (kok.TryGetProperty("kalemler", out var dizi) && dizi.ValueKind == JsonValueKind.Array)
         {
-            return [.. dizi.EnumerateArray()
-                .Where(o => o.ValueKind == JsonValueKind.Object)
-                .Select(o => new HamKalem(Metin(o, "ogun"), Metin(o, "metin"), Metin(o, "besin"),
-                    o.TryGetProperty("yemek", out var y) && Dogru(y), Sayi(o, "miktar"), Metin(o, "birim"),
-                    Sayi(o, "gram"), Sayi(o, "secenek")))];
+            bulundu = true;
+            KalemleriEkle(liste, null, dizi);
         }
 
-        return null;
+        return bulundu ? liste : null;
+    }
+
+    private const int KalemDegerSayisi = 7;
+
+    /// <summary>Bir öğünün kalemlerini ekler: dizi dizisi, nesne dizisi ya da 7'şerli düz dizi.</summary>
+    private static void KalemleriEkle(List<HamKalem> liste, string? ogun, JsonElement kalemler)
+    {
+        if (kalemler.ValueKind == JsonValueKind.Object)
+        {
+            // {"kahvalti": {"kalemler": [...]}}
+            foreach (var alan in kalemler.EnumerateObject())
+            {
+                if (alan.Value.ValueKind == JsonValueKind.Array)
+                {
+                    KalemleriEkle(liste, ogun, alan.Value);
+                }
+            }
+
+            return;
+        }
+
+        if (kalemler.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        var ogeler = kalemler.EnumerateArray().ToList();
+        // Düz dizi: ["1 su bardağı süt", "Süt (yarım yağlı)", 0, 1, "su bardağı", 200, 0, "2 yumurta", ...]
+        if (ogeler.Count >= KalemDegerSayisi && ogeler.Count % KalemDegerSayisi == 0
+            && ogeler.All(o => o.ValueKind is not (JsonValueKind.Array or JsonValueKind.Object))
+            && ogeler[0].ValueKind == JsonValueKind.String)
+        {
+            for (var i = 0; i < ogeler.Count; i += KalemDegerSayisi)
+            {
+                liste.Add(DiziKalemi(ogun, ogeler.GetRange(i, KalemDegerSayisi)));
+            }
+
+            return;
+        }
+
+        foreach (var d in ogeler)
+        {
+            if (d.ValueKind == JsonValueKind.Array)
+            {
+                liste.Add(DiziKalemi(ogun, d.EnumerateArray().ToList()));
+            }
+            else if (d.ValueKind == JsonValueKind.Object)
+            {
+                liste.Add(new HamKalem(Metin(d, "ogun") ?? ogun, Metin(d, "metin"), Metin(d, "besin"),
+                    d.TryGetProperty("yemek", out var y) && Dogru(y), Sayi(d, "miktar"), Metin(d, "birim"),
+                    Sayi(d, "gram"), Sayi(d, "secenek")));
+            }
+        }
+    }
+
+    /// <summary>[metin, besin, yemek, miktar, birim, gram, secenek] sıralı dizisinden kalem.</summary>
+    private static HamKalem DiziKalemi(string? ogun, List<JsonElement> d)
+    {
+        JsonElement? Al(int i) => i < d.Count ? d[i] : null;
+        return new HamKalem(ogun, MetinDegeri(Al(0)), MetinDegeri(Al(1)), Dogru(Al(2)), SayiDegeri(Al(3)),
+            MetinDegeri(Al(4)), SayiDegeri(Al(5)), SayiDegeri(Al(6)));
     }
 
     private static string? MetinDegeri(JsonElement? deger) =>
