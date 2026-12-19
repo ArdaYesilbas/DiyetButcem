@@ -204,6 +204,9 @@ ve `yayin\api` klasörünün içindekileri `api.ardayesilbas.com.tr` klasörüne
 4. `api.zip`'i yükle, **Arşiv** → **Dosyaları Çıkartın** (Varolan dosyaları değiştirin), zip'i sil.
 5. `app_offline.htm`'yi sil; API yeni sürümle açılır. `appsettings.Production.json` pakette olmadığı için yerinde kalır.
 
+Zip'i bilgisayardan seçmek yerine Plesk dosyayı bir adresten kendisi de indirebilir (**Yeni Ekle → URL ile dosya içe
+aktar**); 19 Aralık'ta böyle yüklendi (13. bölüm, 2. adım).
+
 ## 9. E-posta doğrulama ve şifremi unuttum (bir kez)
 
 API kayıtta e-postaya 6 haneli doğrulama kodu, "Şifremi unuttum"da şifre sıfırlama kodu gönderir. Bunun için bir
@@ -325,6 +328,38 @@ yayınla → Uygulama bütünlüğü → Uygulama imzalama** sayfasındaki "Uygu
 Google Cloud'da ayrı bir Android istemcisi olarak eklenmeli; yoksa Play'den indirilen uygulamada Google ile giriş
 çalışmaz.
 
+## 13. Hızlı okuma ve plan kuralları (19 Aralık 2026)
+
+Bu sürüm veritabanı değişikliği ya da `appsettings.Production.json`'a yeni bir ayar istemez. Değişenler:
+
+- **Okuma süresi:** fotoğraf önce Flash-Lite modeliyle okunur (2-8 sn); Flash 55 sn'de yanıt veremediği için ikinci
+  sıraya alındı. Model kısa düşünür (`DusunmeDuzeyi: "low"`) ve yanıtı kısa bir JSON biçiminde yazar; modelin
+  unuttuğu kapanış parantezleri API'de tamamlanır.
+- **Yemekler:** "1 kase mercimek çorbası", "4 yemek kaşığı bulgur pilavı" gibi satırlar asıl besiniyle ve çiğ ya da
+  kuru gramıyla eklenir (yaklaşık 40 g kırmızı mercimek, 35 g bulgur). Liste ekranı bunları uyarıda gösterir.
+- **Plan:** sevmediğin, alerjen ya da kesin kaçındığın besin aynı türden bir besinle değişir (mercimek yerine nohut
+  gibi). Bütçe için değişiklik yalnızca aynı türden besinler arasında yapılır (balık yerine balık, ekmek yerine
+  ekmek); zeytinyağı, çeşniler, salata sebzeleri, avokado ve yumurta bütçe için değişmez; tam tahıl yalnızca tam
+  tahılla değişir; tasarruf en az 5 TL ya da planın %1'i kadar değilse değişiklik yapılmaz. Miktarlar azaltılmaz.
+
+1. **Paket:** `DiyetButcemApi.dll`, `DiyetButcemApi.pdb`, `appsettings.json` (model sırası; gizli bilgi içermez) ve
+   `web.config` (`stdoutLogEnabled="false"`: sorun ararken açılan hata günlüğü kapatıldı). `appsettings.Production.json`'a
+   dokunulmaz.
+2. **Yükleme (19 Aralık'ta böyle yapıldı):** dört dosya `guncelleme.zip` olarak, `app_offline.htm` ile birlikte
+   GitHub'da geçici bir dala kondu. Plesk'te **Yeni Ekle → URL ile dosya içe aktar** ile önce zip, sonra
+   `app_offline.htm` indirildi (API durur). Zip **Eylemler → Dosyaları Çıkart** ile, **Varolan dosyaları değiştirin**
+   işaretli açıldı; iki geçici dosya **Sil** ile Geri Dönüşüm Kutusuna taşındı ("kalıcı olarak kaldır" işaretlenmez)
+   ve API yeni sürümle açıldı. Adres olarak `https://cdn.jsdelivr.net/gh/ArdaYesilbas/DiyetButcem@<dal>/<dosya>`
+   kullanıldı; sunucu `raw.githubusercontent.com`'dan çok yavaş indiriyor. Çıkarmadan sonra `DiyetButcemApi.dll`'in
+   tarihi değişmediyse dosya kilitliydi: zip'i bir kez daha çıkart. İş bitince geçici dal GitHub'dan silinir.
+3. **Dene:** `/api/durum` 200 vermeli; `/api/auth/login`'e boş gövde 400 ("E-posta gerekli."), `/api/listeler` girişsiz
+   401 vermeli. Uygulamada örnek listeyi fotoğraftan oku: yemek satırları "asıl besiniyle eklendi" uyarısında görünmeli
+   (19 Aralık'ta "4 yemek kaşığı bulgur pilavı" → Bulgur 35 g, "1 kase mercimek çorbası" → Kırmızı mercimek 40 g geldi).
+
+Bu sürüm, Claude'un çalışma alanında Arda'nın son `dotnet publish` çıktısındaki kütüphanelere karşı derlendi
+(bağımlılıkların sürümleri birebir aynı). Bir sonraki yayın 4. bölümdeki gibi bilgisayardan yapılırsa her şey yine
+pakette olur.
+
 ## Sık hatalar
 
 | Ne oldu | Neden | Çözüm |
@@ -334,6 +369,9 @@ Google Cloud'da ayrı bir Android istemcisi olarak eklenmeli; yoksa Play'den ind
 | Giriş ya da profil 500, günlükte `Invalid column name 'GoogleId'` ya da `'Kesin'` | 05 scripti sunucu veritabanında çalışmamış | 12. bölüm 1. adım |
 | Play'den indirilen uygulamada Google ile giriş çalışmıyor | Play'in imza anahtarının SHA-1'i Google Cloud'da yok | 12. bölümün son paragrafı |
 | Fotoğraftan okuma bir dakikadan uzun bekleyip "şu an ulaşılamıyor" diyor | Model uzun düşünüyor; okuma süre sınırını aşıyor (18 Aralık 2026'da yaşandı: istekler 75 sn'de 503 ile bitiyordu) | `appsettings.json`'da `YapayZeka:DusunmeDuzeyi` `"low"` olmalı. Plesk → Günlükler → Günlük Dosyalarını Yönet → IIS günlüğünü indir; `POST /api/listeler/oku` satırının sonundaki sayı isteğin milisaniye cinsinden süresidir |
+| Okuma "(Ayrıntı: 503, 503, zaman aşımı)" diyor | Google'ın Gemini servisi o an yoğun. 503 kotayla ilgili değildir; Google'ın sunucuları isteği karşılayamıyor (19 Aralık 2026 03:00'te yaşandı; 5 dakika sonra okuma 15 sn'de bitti) | Birkaç dakika sonra yeniden dene ya da **Elle gir**. Uzun sürerse `YapayZeka:Modeller`'e başka bir model eklenebilir |
+| **URL ile dosya içe aktar** "transfer speed was too slow" diyor | Sunucu `raw.githubusercontent.com`'dan çok yavaş indiriyor | Aynı dosyayı jsDelivr adresiyle iste: `https://cdn.jsdelivr.net/gh/<kullanıcı>/<depo>@<dal>/<dosya>` |
+| Zip çıkarıldı ama `DiyetButcemApi.dll`'in tarihi değişmedi | API dosyayı tutuyordu | `app_offline.htm` yerindeyken zip'i bir kez daha çıkart |
 | Fotoğraftan okuma hep "şu an ulaşılamıyor" | Gemini anahtarı geçersiz ya da modellerin adı değişmiş | Hata günlüğünde `Gemini` satırlarına bak: 400/403 anahtar, 404 model adı; `appsettings.json`'daki `YapayZeka:Modeller`'i güncelle |
 | HTTP 500.30, "ASP.NET Core app failed to start" | `appsettings.Production.json` yok ya da hatalı, veritabanına bağlanılamıyor | Aşağıdaki "Hata günlüğü"nü aç, ilk hatayı oku |
 | HTTP 500.35 ya da 500.34 | İki ASP.NET Core uygulaması aynı uygulama havuzunda | 2. bölüm 4. adım: atanmış uygulama havuzunu aç |
