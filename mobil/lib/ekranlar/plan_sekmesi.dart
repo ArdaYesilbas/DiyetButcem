@@ -110,7 +110,9 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
     if (sonuc == null || !mounted) return;
     setState(() => _plan = sonuc.plan);
     final gunler = sonuc.gunSayisi > 1 ? '${sonuc.gunSayisi} günde' : '${kalem.gunNo}. günde';
-    _mesajGoster('${kalem.besinAd} yerine ${sonuc.yeniBesinAd} kondu ($gunler). '
+    final sevmedik = sonuc.sevmediklereEklendi ? '${kalem.besinAd} sevmediklerine eklendi; ' : '';
+    final yerine = sonuc.sevmediklereEklendi ? 'yerine' : '${kalem.besinAd} yerine';
+    _mesajGoster('$sevmedik$yerine ${sonuc.yeniBesinAd} kondu ($gunler). '
         'Tahmini maliyet ${paraYaz(sonuc.plan.ozet.tahminiMaliyet)}.');
   }
 

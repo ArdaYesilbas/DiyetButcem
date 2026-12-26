@@ -5,17 +5,25 @@ import 'package:diyetbutcem/yardimcilar/bicim.dart';
 import 'package:diyetbutcem/yardimcilar/para.dart';
 import 'package:flutter/material.dart';
 
-/// Elle değiştirmenin sonucu: planın yeni hâli, yerine konan besin ve kaç günde değiştiği.
+/// Elle değiştirmenin sonucu: planın yeni hâli, yerine konan besin, kaç günde değiştiği ve eski besinin
+/// sevmediklere eklenip eklenmediği.
 class KalemDegisimSonucu {
-  const KalemDegisimSonucu({required this.plan, required this.yeniBesinAd, required this.gunSayisi});
+  const KalemDegisimSonucu({
+    required this.plan,
+    required this.yeniBesinAd,
+    required this.gunSayisi,
+    this.sevmediklereEklendi = false,
+  });
 
   final Plan plan;
   final String yeniBesinAd;
   final int gunSayisi;
+  final bool sevmediklereEklendi;
 }
 
-/// Planım'da bir besine dokununca açılan alt sayfa: yerine konabilecek besinler (en uygunu önce), "bütün günlerde"
-/// ve "sevmediklerime ekle" seçenekleri. Bir besin seçilince plan değişir ve sayfa [KalemDegisimSonucu] ile kapanır.
+/// Planım'da bir besine dokununca açılan alt sayfa. "Sevmiyorum" düğmesi besini sevmediklere ekler ve yerine en uygun
+/// seçeneği koyar; ya da kullanıcı seçeneklerden birini kendisi seçer (en uygunu önce). "Bütün günlerde" açıksa
+/// değişiklik planın her gününde yapılır. Plan değişince sayfa [KalemDegisimSonucu] ile kapanır.
 class KalemDegistirSayfasi extends StatefulWidget {
   const KalemDegistirSayfasi({
     super.key,
@@ -42,7 +50,6 @@ class _KalemDegistirSayfasiState extends State<KalemDegistirSayfasi> {
   KalemSecenekleri? _secenekler;
   String? _hata;
   bool _tumGunler = true;
-  bool _sevmediklereEkle = false;
 
   /// Kaydedilen seçeneğin besini (o satırda bekleme göstergesi döner).
   int? _kaydedilen;
@@ -71,7 +78,8 @@ class _KalemDegistirSayfasiState extends State<KalemDegistirSayfasi> {
     }
   }
 
-  Future<void> _sec(KalemSecenegi secenek, KalemSecenekleri secenekler) async {
+  /// Seçeneği plana koyar. [sevmiyorum] true ise eski besin sevmediklere de eklenir (sonraki planlarda gelmez).
+  Future<void> _sec(KalemSecenegi secenek, KalemSecenekleri secenekler, {bool sevmiyorum = false}) async {
     if (_kaydedilen != null) return;
     setState(() {
       _kaydedilen = secenek.besinId;
@@ -87,7 +95,7 @@ class _KalemDegistirSayfasiState extends State<KalemDegistirSayfasi> {
                 tumGunler: hepsi,
                 sevmediklereEkle: ekle,
               );
-      final plan = await degistir(secenek.besinId, tumGunler, _sevmediklereEkle);
+      final plan = await degistir(secenek.besinId, tumGunler, sevmiyorum);
       if (!mounted) return;
       Navigator.pop(
         context,
@@ -95,6 +103,7 @@ class _KalemDegistirSayfasiState extends State<KalemDegistirSayfasi> {
           plan: plan,
           yeniBesinAd: secenek.besinAd,
           gunSayisi: tumGunler ? secenekler.ayniKalemSayisi : 1,
+          sevmediklereEklendi: sevmiyorum,
         ),
       );
     } on ApiHatasi catch (hata) {
@@ -153,13 +162,27 @@ class _KalemDegistirSayfasiState extends State<KalemDegistirSayfasi> {
                   ? 'Plandaki ${secenekler.ayniKalemSayisi} günün hepsinde değişir.'
                   : 'Yalnızca ${kalem.gunNo}. günde değişir.'),
             ),
-          if (secenekler != null)
-            CheckboxListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              value: _sevmediklereEkle,
-              onChanged: _kaydedilen == null ? (deger) => setState(() => _sevmediklereEkle = deger ?? false) : null,
-              title: Text('${kalem.besinAd} sevmediklerime eklensin'),
-              subtitle: const Text('Sonraki planlarında yerine başka besin gelir.'),
+          if (secenekler != null && secenekler.secenekler.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _kaydedilen == null
+                        ? () => _sec(secenekler.secenekler.first, secenekler, sevmiyorum: true)
+                        : null,
+                    icon: const Icon(Icons.thumb_down_alt_outlined),
+                    label: const Text('Sevmiyorum, yerine en uygununu koy'),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${kalem.besinAd} sevmediklerine eklenir, sonraki planlarında da gelmez. '
+                    'Yerine ${secenekler.secenekler.first.besinAd} gelir.',
+                    style: yazilar.bodySmall?.copyWith(color: renkler.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
           if (_hata != null)
             Padding(
@@ -171,7 +194,12 @@ class _KalemDegistirSayfasiState extends State<KalemDegistirSayfasi> {
                 ],
               ),
             ),
-          const Divider(height: 16),
+          const Divider(height: 24),
+          if (secenekler != null && secenekler.secenekler.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+              child: Text('Ya da kendin seç', style: yazilar.labelLarge),
+            ),
           if (secenekler == null && _hata == null)
             const Padding(
               padding: EdgeInsets.all(32),

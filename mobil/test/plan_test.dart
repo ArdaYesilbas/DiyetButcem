@@ -104,73 +104,97 @@ void main() {
     expect(degisimMetni('Kullanici'), 'Senin seçimin');
   });
 
-  testWidgets('Değiştirme sayfası seçenekleri gösterir, seçileni ayarlarıyla gönderir', (tester) async {
-    int? gonderilen;
-    bool? hepsi;
-    bool? ekle;
-    KalemDegisimSonucu? sonuc;
-    final kalem = PlanKalemi.fromJson(
-      _kalem(9, 1, 'kahvalti', 'Kepekli ekmek', 5.56, neden: 'Butce', asil: 'Tam buğday ekmeği'),
-    );
-    final yeniPlan = Plan.fromJson({
-      'diyetPlaniId': 3,
-      'diyetListesiId': 2,
-      'listeBaslik': '1. hafta',
-      'baslangicTarihi': '2026-12-21',
-      'gunSayisi': 7,
-      'butce': 1000,
-      'tahminiMaliyet': 520.4,
-      'olusturmaTarihi': '2026-12-21T10:00:00',
-      'kalemler': <dynamic>[],
-    });
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async {
-                sonuc = await showModalBottomSheet<KalemDegisimSonucu>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => KalemDegistirSayfasi(
-                    planId: 3,
-                    kalem: kalem,
-                    seceneklerGetir: () async => KalemSecenekleri.fromJson(_secenekler),
-                    degistir: (besinId, tumGunler, sevmediklereEkle) async {
-                      gonderilen = besinId;
-                      hepsi = tumGunler;
-                      ekle = sevmediklereEkle;
-                      return yeniPlan;
-                    },
-                  ),
-                );
-              },
-              child: const Text('Aç'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Aç'));
-    await tester.pumpAndSettle();
+  testWidgets('Sevmiyorum düğmesi besini sevmediklere ekler, yerine en uygun seçeneği koyar', (tester) async {
+    final gonderilen = <(int, bool, bool)>[];
+    final sonuc = await _degistirmeSayfasiniAc(tester, gonderilen);
 
     expect(find.text('Kepekli ekmek yerine ne gelsin?'), findsOneWidget);
     expect(find.text('Tam buğday ekmeği'), findsOneWidget);
     expect(find.text('50 g · listedeki besin'), findsOneWidget);
     expect(find.text('Bütün günlerde değiştir'), findsOneWidget);
+    expect(find.textContaining('Yerine Tam buğday ekmeği gelir.'), findsOneWidget);
 
-    await tester.tap(find.text('Kepekli ekmek sevmediklerime eklensin'));
+    await tester.tap(find.text('Sevmiyorum, yerine en uygununu koy'));
+    await tester.pumpAndSettle();
+
+    // En uygun seçenek (listedeki besin) bütün günlerde konur, eski besin sevmediklere eklenir.
+    expect(gonderilen, [(3, true, true)]);
+    expect(sonuc.deger?.yeniBesinAd, 'Tam buğday ekmeği');
+    expect(sonuc.deger?.gunSayisi, 7);
+    expect(sonuc.deger?.sevmediklereEklendi, isTrue);
+    expect(sonuc.deger?.plan.ozet.tahminiMaliyet, 520.4);
+    expect(find.text('Kepekli ekmek yerine ne gelsin?'), findsNothing);
+  });
+
+  testWidgets('Değiştirme sayfasında seçenek elle seçilir; yalnızca o gün değişebilir', (tester) async {
+    final gonderilen = <(int, bool, bool)>[];
+    final sonuc = await _degistirmeSayfasiniAc(tester, gonderilen);
+
+    await tester.tap(find.text('Bütün günlerde değiştir'));
     await tester.pump();
     await tester.tap(find.text('Yulaf ekmeği'));
     await tester.pumpAndSettle();
 
-    expect(gonderilen, 5);
-    expect(hepsi, isTrue);
-    expect(ekle, isTrue);
-    expect(sonuc?.yeniBesinAd, 'Yulaf ekmeği');
-    expect(sonuc?.gunSayisi, 7);
-    expect(sonuc?.plan.ozet.tahminiMaliyet, 520.4);
-    expect(find.text('Kepekli ekmek yerine ne gelsin?'), findsNothing);
+    expect(gonderilen, [(5, false, false)]);
+    expect(sonuc.deger?.yeniBesinAd, 'Yulaf ekmeği');
+    expect(sonuc.deger?.gunSayisi, 1);
+    expect(sonuc.deger?.sevmediklereEklendi, isFalse);
   });
+}
+
+/// Sonucu testten okumak için kutu (alt sayfa kapandıktan sonra dolar).
+class _Kutu<T> {
+  T? deger;
+}
+
+/// Kepekli ekmek kalemi için değiştirme sayfasını açar; gönderilen değişiklikler [gonderilen]'e yazılır.
+Future<_Kutu<KalemDegisimSonucu>> _degistirmeSayfasiniAc(
+  WidgetTester tester,
+  List<(int, bool, bool)> gonderilen,
+) async {
+  final sonuc = _Kutu<KalemDegisimSonucu>();
+  final kalem = PlanKalemi.fromJson(
+    _kalem(9, 1, 'kahvalti', 'Kepekli ekmek', 5.56, neden: 'Butce', asil: 'Tam buğday ekmeği'),
+  );
+  final yeniPlan = Plan.fromJson({
+    'diyetPlaniId': 3,
+    'diyetListesiId': 2,
+    'listeBaslik': '1. hafta',
+    'baslangicTarihi': '2026-12-21',
+    'gunSayisi': 7,
+    'butce': 1000,
+    'tahminiMaliyet': 520.4,
+    'olusturmaTarihi': '2026-12-21T10:00:00',
+    'kalemler': <dynamic>[],
+  });
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              sonuc.deger = await showModalBottomSheet<KalemDegisimSonucu>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => KalemDegistirSayfasi(
+                  planId: 3,
+                  kalem: kalem,
+                  seceneklerGetir: () async => KalemSecenekleri.fromJson(_secenekler),
+                  degistir: (besinId, tumGunler, sevmediklereEkle) async {
+                    gonderilen.add((besinId, tumGunler, sevmediklereEkle));
+                    return yeniPlan;
+                  },
+                ),
+              );
+            },
+            child: const Text('Aç'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Aç'));
+  await tester.pumpAndSettle();
+  return sonuc;
 }
