@@ -74,6 +74,26 @@ public class SifreSifirlaIstegi
     public string YeniSifre { get; set; } = "";
 }
 
+/// <summary>Web'deki hesap silme sayfası: kodun gideceği e-posta.</summary>
+public class HesapSilmeKoduIstegi
+{
+    [Required(ErrorMessage = "E-posta gerekli.")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta yaz.")]
+    public string Email { get; set; } = "";
+}
+
+/// <summary>Web'deki hesap silme sayfası: e-posta ve ona gelen 6 haneli kod.</summary>
+public class HesapSilIstegi
+{
+    [Required(ErrorMessage = "E-posta gerekli.")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta yaz.")]
+    public string Email { get; set; } = "";
+
+    [Required(ErrorMessage = "Kod gerekli.")]
+    [RegularExpression("^[0-9]{6}$", ErrorMessage = "Kod 6 haneli bir sayı olmalı.")]
+    public string Kod { get; set; } = "";
+}
+
 public record KullaniciYaniti(int KullaniciId, string AdSoyad, string Email, string Rol, bool EpostaDogrulandi);
 
 public record TokenYaniti(string AccessToken, DateTime AccessTokenBitis, string RefreshToken, KullaniciYaniti Kullanici);

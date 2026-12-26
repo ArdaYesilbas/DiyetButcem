@@ -374,3 +374,41 @@ Google ile giriş için Google Cloud'da **DiyetButcem** projesi var (<https://co
 | Plan oluştururken "önce bütçeni gir" | Profilde bütçe yok | Profil → bütçeyi gir |
 | `Invalid column name 'GoogleId'` ya da `'Kesin'` | 05 scripti bu veritabanında çalışmamış | Bu bölümün "Veritabanı" adımı |
 
+
+## 11. Alışveriş listesi, plandaki besini değiştirme ve hesap silmeyi dene
+
+Önce Android Studio'da **Git > Pull** ile son kodu al.
+
+### Veritabanı
+
+SSMS'te `DiyetButcemDb` seçiliyken `veritabani\06_hesap_silme.sql`'i çalıştır (F5). En alttaki kontrol satırı `1`
+göstermeli. Script, e-posta kodlarının amaçlarına "HesapSilme"yi ekler (web'deki hesap silme sayfası bu kodla
+çalışır). Tablolar değişmez, scaffold gerekmez; tekrar çalıştırmak güvenlidir. Aynı script hostingdeki veritabanında
+da çalıştırılmalı, yoksa web'den hesap silme kodu gönderilemez.
+
+### API ve uygulama
+
+1. `api` klasöründe `dotnet run`. Tarayıcıda `http://localhost:5000/gizlilik` ve `http://localhost:5000/hesap-silme`
+   açılmalı. İletişim adresi `appsettings.json`'daki `Sayfalar:IletisimEpostasi`'ndan gelir.
+2. Android Studio'da üstte çıkan **Pub get**'e bas (ya da `mobil` klasöründe `flutter pub get`): yeni paketler
+   `url_launcher` (gizlilik politikasını tarayıcıda açar) ve `shared_preferences` (alışveriş listesindeki "aldım"
+   işaretleri). Yeni Android paketleri eklendiği için çalışan uygulamayı **■ Stop** ile durdurup baştan derle;
+   hot restart yetmez. Sonra `flutter run --dart-define=API_TABAN=http://10.0.2.2:5000`.
+3. **Planım:** bir besine dokun; altta "… yerine ne gelsin?" açılır. Plan listedeki besini değiştirmişse ilk
+   seçenek listedeki besindir. **Bütün günlerde değiştir** açıksa o satır planın her gününde değişir; **sevmediklerime
+   eklensin** işaretlenirse eski besin sonraki planlarda gelmez. Seçince plan ve tahmini maliyet güncellenir.
+4. **Alışveriş:** Planım'da açık olan planın listesi gelir. Besinler market sırasıyla (önce sebze ve meyve)
+   gruplanır; miktar adet, kg ya da L olarak yukarı yuvarlanır ve yanında tahmini fiyatı yazar. Aldığını işaretle;
+   işaretler telefonda kalır. 30 günlük planda üstteki çiplerle hafta hafta alışveriş listesi alınır.
+5. **Profil:** en altta **Gizlilik politikası** (tarayıcıda açılır) ve **Hesabımı sil**. Silmeyi bir deneme hesabıyla
+   dene: kutuyu işaretlemeden düğme açılmaz; silince giriş ekranına dönülür ve hesapla girilemez.
+6. `mobil` klasöründe `flutter analyze` ve `flutter test`: `No issues found!` ve `All tests passed!`.
+
+### Sık hatalar
+
+| Ne oldu | Neden | Çözüm |
+| --- | --- | --- |
+| Web'den hesap silmede "Sunucuda bir sorun oluştu" | 06 scripti o veritabanında çalışmamış (`CK_DogrulamaKodu_Amac`) | Bu bölümün "Veritabanı" adımı |
+| `MissingPluginException` (url_launcher ya da shared_preferences) | Uygulama yeni paketlerle baştan derlenmemiş | **■ Stop**, sonra `flutter run` |
+| Gizlilik politikası açılmıyor, altta adres yazıyor | Telefonda/emülatörde tarayıcı yok | Adresi bilgisayarın tarayıcısında aç |
+| Alışveriş sekmesi "Önce Planım sekmesinden bir plan oluştur" diyor | Hiç plan yok | Planım → Plan oluştur |

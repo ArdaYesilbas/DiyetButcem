@@ -3,9 +3,11 @@ import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
 import 'package:diyetbutcem/ekranlar/kayit_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/sifremi_unuttum_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
+import 'package:diyetbutcem/sabitler.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/adres_ac.dart';
 import 'package:diyetbutcem/yardimcilar/bekleme_sayaci.dart';
 import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
@@ -13,7 +15,10 @@ import 'package:flutter/material.dart';
 
 /// E-posta ve şifreyle ya da Google hesabıyla giriş ekranı.
 class GirisEkrani extends StatefulWidget {
-  const GirisEkrani({super.key});
+  const GirisEkrani({super.key, this.mesaj});
+
+  /// Ekran açılınca altta gösterilecek bilgi (ör. "Hesabın silindi").
+  final String? mesaj;
 
   @override
   State<GirisEkrani> createState() => _GirisEkraniState();
@@ -37,6 +42,21 @@ class _GirisEkraniState extends State<GirisEkrani> {
     setState(() {
       if (!_bekleme.bekliyor && _hal == EkranHali.hata) _hal = EkranHali.hazir;
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final mesaj = widget.mesaj;
+    if (mesaj != null) {
+      // İlk karede SnackBar açılamaz; ekran çizildikten sonra gösterilir.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(mesaj), behavior: SnackBarBehavior.floating),
+        );
+      });
+    }
   }
 
   @override
@@ -182,6 +202,10 @@ class _GirisEkraniState extends State<GirisEkrani> {
                   TextButton(
                     onPressed: yukleniyor ? null : _kayitEkraninaGit,
                     child: const Text('Hesabın yok mu? Kayıt ol'),
+                  ),
+                  TextButton(
+                    onPressed: () => adresAc(context, gizlilikAdresi),
+                    child: const Text('Gizlilik politikası'),
                   ),
                 ],
               ),

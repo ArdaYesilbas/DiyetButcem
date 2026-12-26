@@ -57,6 +57,7 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(baglanti, sql =>
     .EnableRetryOnFailure(3)));
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<DogrulamaKoduServisi>();
+builder.Services.AddScoped<HesapSilici>();
 
 // Google ile giriş: Google Cloud'daki web istemcisinin kimliği appsettings.json'da (gizli değil). Boşsa uç 503 döner.
 var googleAyarlari = builder.Configuration.GetSection(GoogleAyarlari.Bolum).Get<GoogleAyarlari>() ?? new GoogleAyarlari();

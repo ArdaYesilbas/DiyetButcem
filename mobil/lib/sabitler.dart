@@ -10,6 +10,11 @@ const String apiTaban = String.fromEnvironment(
   defaultValue: 'https://api.ardayesilbas.com.tr',
 );
 
+/// Gizlilik politikası ve web'den hesap silme sayfası. Google Play'deki mağaza sayfasında da bu adresler yazılır;
+/// geliştirirken bilgisayardaki API'ye bağlanılsa da sunucudaki sayfalar açılır.
+const String gizlilikAdresi = 'https://api.ardayesilbas.com.tr/gizlilik';
+const String hesapSilmeAdresi = 'https://api.ardayesilbas.com.tr/hesap-silme';
+
 /// Bir isteğin yanıtı en fazla bu kadar beklenir.
 const Duration istekZamanAsimi = Duration(seconds: 20);
 

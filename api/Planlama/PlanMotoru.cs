@@ -10,6 +10,9 @@ public static class DegisimNedeni
     public const string Butce = "Butce";
     public const string Alerji = "Alerji";
     public const string Sevmiyor = "Sevmiyor";
+
+    /// <summary>Kullanıcı planda kendisi değiştirdi (Planım'da besine dokunup).</summary>
+    public const string Kullanici = "Kullanici";
 }
 
 /// <summary>Öğünlerin veritabanındaki adları, günün içindeki sırasıyla.</summary>
@@ -82,6 +85,28 @@ public sealed record UretilenKalem(
     short Sira);
 
 public sealed record PlanSonucu(IReadOnlyList<UretilenKalem> Kalemler, decimal TahminiMaliyet, IReadOnlyList<string> Uyarilar);
+
+/// <summary>
+/// Plandaki bir kalemin yerine konabilecek besinleri bulmak için girdi. AsilBesinId listedeki besindir (diyetisyenin
+/// yazdığı), AsilGram onun listedeki miktarı; SimdikiBesinId plandaki besindir (değişmişse asıldan farklı).
+/// ListeBesinleri, listenin diyet türünü (bütün besinleri vegan mı gibi) anlamak için listedeki bütün besinlerdir.
+/// </summary>
+public sealed record SecenekIstegi(
+    int AsilBesinId,
+    decimal AsilGram,
+    int SimdikiBesinId,
+    string? DiyetTuru,
+    IReadOnlyCollection<int> ListeBesinleri,
+    IReadOnlyCollection<int> Alerjenler,
+    IReadOnlyCollection<int> Sevmedikler,
+    IReadOnlyCollection<int> Kesinler);
+
+/// <summary>
+/// Kalemin yerine konabilecek bir besin. Gram, listedeki besinle aynı kaloriyi verecek miktardır. Maliyet fiyatı
+/// bilinmiyorsa null. ListedekiBesin: diyetisyenin yazdığı besin (plan onu değiştirmişti). AyniTur: listedeki besinle
+/// aynı alt türden (mercimek yerine nohut, somon yerine hamsi).
+/// </summary>
+public sealed record KalemSecenegi(int BesinId, decimal Gram, decimal? Maliyet, bool ListedekiBesin, bool AyniTur);
 
 public static class PlanMotoru
 {
@@ -160,6 +185,26 @@ public static class PlanMotoru
 
         var motor = new Calisma(istek, besinler);
         return motor.Calis();
+    }
+
+    /// <summary>
+    /// Plandaki bir kalemin yerine konabilecek besinler, en uygunu önce. Kurallar alerji ve sevmeme değişimindekiyle
+    /// aynıdır: aynı grup, alerjen ve kesin kaçınılan besin yok, sevilmeyen yok, diyetin türüne uygun, kalori dağılımı
+    /// ve proteini yakın; sıralama önce aynı alt tür, tam tahılın yerine yine tam tahıl, sonra besin değerleri en yakın.
+    /// Plandaki besin listedekinden farklıysa ve listedeki yasak değilse ilk seçenek listedeki besindir.
+    /// Plandaki besinin kendisi seçeneklerde yoktur.
+    /// </summary>
+    public static IReadOnlyList<KalemSecenegi> Secenekler(SecenekIstegi istek, IReadOnlyDictionary<int, PlanBesini> besinler,
+        int enFazla = 6)
+    {
+        if (!besinler.ContainsKey(istek.AsilBesinId) || istek.AsilGram <= 0)
+        {
+            return [];
+        }
+
+        var motor = new Calisma(
+            new PlanIstegi([], istek.DiyetTuru, 1, 0m, istek.Alerjenler, istek.Sevmedikler, istek.Kesinler), besinler);
+        return motor.Secenekler(istek, enFazla);
     }
 
     /// <summary>Tutarı Türkçe yazar: 1234.5 → "1.234,50 ₺". Sunucunun dil ayarına bağlı değildir.</summary>
@@ -243,13 +288,7 @@ public static class PlanMotoru
                 _porsiyon[id] = Math.Max(_porsiyon.GetValueOrDefault(id), kalem.Gram!.Value);
             }
 
-            // Liste vegan ya da vejetaryen türdeyse (ya da bütün besinleri öyleyse) değişimler de öyle olur;
-            // ketojenik listede yalnızca ketoya uygun besin önerilir.
-            var listeBesinleri = gecerli.Select(B).ToList();
-            _vegan = istek.DiyetTuru == "Vegan" || (listeBesinleri.Count > 0 && listeBesinleri.All(b => b.Vegan));
-            _vejetaryen = _vegan || istek.DiyetTuru == "Vejetaryen"
-                || (listeBesinleri.Count > 0 && listeBesinleri.All(b => b.Vejetaryen));
-            _keto = istek.DiyetTuru == "Ketojenik";
+            DiyetiBelirle(gecerli.Select(B).ToList());
 
             var yuvalar = new List<List<PlanListeKalemi>>();
             foreach (var ogunGrubu in gecerli.GroupBy(k => k.Ogun))
@@ -295,6 +334,58 @@ public static class PlanMotoru
             }
 
             return yuvalar;
+        }
+
+        /// <summary>
+        /// Liste vegan ya da vejetaryen türdeyse (ya da bütün besinleri öyleyse) değişimler de öyle olur; ketojenik
+        /// listede yalnızca ketoya uygun besin önerilir.
+        /// </summary>
+        private void DiyetiBelirle(IReadOnlyList<PlanBesini> listeBesinleri)
+        {
+            _vegan = istek.DiyetTuru == "Vegan" || (listeBesinleri.Count > 0 && listeBesinleri.All(b => b.Vegan));
+            _vejetaryen = _vegan || istek.DiyetTuru == "Vejetaryen"
+                || (listeBesinleri.Count > 0 && listeBesinleri.All(b => b.Vejetaryen));
+            _keto = istek.DiyetTuru == "Ketojenik";
+        }
+
+        /// <summary>Plandaki kalemin yerine konabilecek besinler (PlanMotoru.Secenekler).</summary>
+        public IReadOnlyList<KalemSecenegi> Secenekler(SecenekIstegi s, int enFazla)
+        {
+            var asil = besinler[s.AsilBesinId];
+            _porsiyon[asil.BesinId] = s.AsilGram;
+            DiyetiBelirle(s.ListeBesinleri.Where(besinler.ContainsKey).Select(id => besinler[id]).ToList());
+
+            var tur = AltTur(asil);
+            var sonuc = new List<KalemSecenegi>();
+            if (s.SimdikiBesinId != asil.BesinId && !Yasak(asil))
+            {
+                sonuc.Add(Secenek(asil, asil, s.AsilGram, tur, listedeki: true));
+            }
+
+            foreach (var aday in SiraliYedekler(asil))
+            {
+                if (sonuc.Count >= enFazla)
+                {
+                    break;
+                }
+
+                if (aday.BesinId != s.SimdikiBesinId)
+                {
+                    sonuc.Add(Secenek(asil, aday, s.AsilGram, tur, listedeki: false));
+                }
+            }
+
+            return sonuc.Count > enFazla ? sonuc.GetRange(0, Math.Max(0, enFazla)) : sonuc;
+        }
+
+        private static KalemSecenegi Secenek(PlanBesini asil, PlanBesini besin, decimal asilGram, string? tur, bool listedeki)
+        {
+            var gram = Gram(asil, besin, asilGram);
+            decimal? maliyet = besin.Fiyat100 is decimal fiyat
+                ? Math.Round(gram * fiyat / 100m, 2, MidpointRounding.AwayFromZero)
+                : null;
+            return new KalemSecenegi(besin.BesinId, gram, maliyet, listedeki,
+                listedeki || (tur is not null && AltTur(besin) == tur));
         }
 
         /// <summary>Asıl besinin planda neyle yer alacağına karar verir.</summary>
@@ -461,7 +552,10 @@ public static class PlanMotoru
         /// hamsi), tam tahılın yerine yine tam tahıl, aynı besinin başka çeşidi değil (kırmızı yerine yeşil mercimek
         /// ancak başka aday yoksa), sonra besin değerleri en yakın olan.
         /// </summary>
-        private PlanBesini? EnYakinYedek(PlanBesini asil)
+        private PlanBesini? EnYakinYedek(PlanBesini asil) => SiraliYedekler(asil).FirstOrDefault();
+
+        /// <summary>EnYakinYedek'in sırasıyla bütün uygun yedekler (Planım'da elle değiştirmenin seçenekleri).</summary>
+        private IEnumerable<PlanBesini> SiraliYedekler(PlanBesini asil)
         {
             var tur = AltTur(asil);
             var tamTahil = TamTahil(asil);
@@ -482,8 +576,7 @@ public static class PlanMotoru
                 .ThenBy(x => x.TahilDustu)
                 .ThenBy(x => x.Cesit)
                 .ThenBy(x => x.Puan)
-                .Select(x => x.Aday)
-                .FirstOrDefault();
+                .Select(x => x.Aday);
         }
 
         /// <summary>Bütçe için değişime uygun mu: aynı alt tür (biliniyorsa) ve tam tahıl yine tam tahılla.</summary>

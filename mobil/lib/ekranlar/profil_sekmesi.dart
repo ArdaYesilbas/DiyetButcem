@@ -5,23 +5,37 @@ import 'package:diyetbutcem/ekranlar/sevmediklerim_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/modeller/kullanici.dart';
 import 'package:diyetbutcem/modeller/profil.dart';
+import 'package:diyetbutcem/sabitler.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/servisler/profil_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/adres_ac.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
 import 'package:diyetbutcem/yardimcilar/para.dart';
 import 'package:flutter/material.dart';
 
-/// Ana ekrandaki Profil sekmesi: hesap bilgileri, bütçe ve dönem, alerjiler, sevmediği besinler, çıkış.
-/// Bilgiler her açılışta sunucudan okunur; aşağı çekince yenilenir.
+/// Ana ekrandaki Profil sekmesi: hesap bilgileri, bütçe ve dönem, alerjiler, sevmediği besinler, gizlilik
+/// politikası, çıkış ve hesap silme. Bilgiler her açılışta sunucudan okunur; aşağı çekince yenilenir.
 class ProfilSekmesi extends StatefulWidget {
-  const ProfilSekmesi({super.key, required this.kullanici, required this.adSoyadDegisti});
+  const ProfilSekmesi({
+    super.key,
+    required this.kullanici,
+    required this.adSoyadDegisti,
+    this.profilGetir,
+    this.hesabiSil,
+  });
 
   final Kullanici kullanici;
 
   /// Ad soyad değişince ana ekran da güncel adı göstersin diye.
   final ValueChanged<String> adSoyadDegisti;
+
+  /// Profili getirir; boşsa sunucudan. Testlerde sahte veri vermek için.
+  final Future<Profil> Function()? profilGetir;
+
+  /// Hesabı siler; boşsa sunucuda siler. Testlerde sahte işlem vermek için.
+  final Future<void> Function()? hesabiSil;
 
   @override
   State<ProfilSekmesi> createState() => _ProfilSekmesiState();
@@ -34,6 +48,7 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
   Profil? _profil;
   String _hataMesaji = '';
   bool _cikisYapiliyor = false;
+  bool _siliniyor = false;
 
   @override
   void initState() {
@@ -43,7 +58,7 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
 
   Future<void> _yukle() async {
     try {
-      final profil = await _servis.getir();
+      final profil = await (widget.profilGetir ?? _servis.getir)();
       if (!mounted) return;
       setState(() {
         _profil = profil;
@@ -125,6 +140,43 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
     await KimlikServisi().cikisYap();
     if (!mounted) return;
     girisEkraninaDon(context);
+  }
+
+  /// Onaydan sonra hesabı ve bütün verileri siler, giriş ekranına döner. Google Play kuralı: hesap uygulamanın
+  /// içinden silinebilmeli.
+  Future<void> _hesabiSil() async {
+    final eminMi = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _HesapSilmeOnayi(),
+    );
+    if (eminMi != true || !mounted) return;
+
+    setState(() => _siliniyor = true);
+    try {
+      await (widget.hesabiSil ?? KimlikServisi().hesabiSil)();
+      if (!mounted) return;
+      girisEkraninaDon(context, mesaj: 'Hesabın ve bütün verilerin silindi.');
+    } on ApiHatasi catch (hata) {
+      if (!mounted) return;
+      if (hata.oturumYok) {
+        // Hesap zaten silinmiş ya da oturum bitmiş: telefondaki oturum silindi.
+        girisEkraninaDon(context);
+        return;
+      }
+      setState(() => _siliniyor = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(hata.mesaj), behavior: SnackBarBehavior.floating),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _siliniyor = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Hesap silinemedi. Bağlantını kontrol edip tekrar dene.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
@@ -221,14 +273,77 @@ class _ProfilSekmesiState extends State<ProfilSekmesi> {
             subtitle: const Text('Besin değerleri ve fiyatlar nereden geliyor?'),
             onTap: () => veriKaynaklariniGoster(context),
           ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Gizlilik politikası'),
+            subtitle: const Text('Hangi verilerin nasıl kullanıldığı ve silindiği'),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => adresAc(context, gizlilikAdresi),
+          ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: _cikisYapiliyor ? null : _cikisYap,
+            onPressed: (_cikisYapiliyor || _siliniyor) ? null : _cikisYap,
             icon: const Icon(Icons.logout),
             label: Text(_cikisYapiliyor ? 'Çıkış yapılıyor...' : 'Çıkış yap'),
           ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            onPressed: (_cikisYapiliyor || _siliniyor) ? null : _hesabiSil,
+            icon: const Icon(Icons.delete_forever_outlined),
+            label: Text(_siliniyor ? 'Hesabın siliniyor...' : 'Hesabımı sil'),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Hesap silme onayı: ne silineceği yazar; kutu işaretlenmeden "Hesabımı sil" basılamaz. Onaylanırsa true döner.
+class _HesapSilmeOnayi extends StatefulWidget {
+  const _HesapSilmeOnayi();
+
+  @override
+  State<_HesapSilmeOnayi> createState() => _HesapSilmeOnayiState();
+}
+
+class _HesapSilmeOnayiState extends State<_HesapSilmeOnayi> {
+  bool _anladim = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final renkler = Theme.of(context).colorScheme;
+    return AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: renkler.error),
+      title: const Text('Hesabın silinsin mi?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Hesabın, diyet listelerin, planların, bütçen, alerjilerin ve besin tercihlerin kalıcı olarak '
+              'silinir. Bu işlem geri alınamaz.',
+            ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _anladim,
+              onChanged: (deger) => setState(() => _anladim = deger ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('Anladım, hepsi silinsin'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: renkler.error, foregroundColor: renkler.onError),
+          onPressed: _anladim ? () => Navigator.pop(context, true) : null,
+          child: const Text('Hesabımı sil'),
+        ),
+      ],
     );
   }
 }

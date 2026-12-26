@@ -1,4 +1,4 @@
-// [E-POSTA ŞABLONLARI] Doğrulama ve şifre sıfırlama kodu e-postalarının metni.
+// [E-POSTA ŞABLONLARI] Doğrulama, şifre sıfırlama ve hesap silme kodu e-postalarının metni.
 // Kod konuda da yazar: telefonun bildiriminde görünür, e-postayı açmadan okunabilir.
 using System.Net;
 using DiyetButcemApi.Helpers;
@@ -9,18 +9,23 @@ public static class EpostaSablonlari
 {
     public static EpostaMesaji Kod(string amac, string aliciAdres, string adSoyad, string kod, int gecerlilikDakika)
     {
-        var sifreSifirlama = amac == KodAmaci.SifreSifirlama;
         var ad = adSoyad.Trim().Split(' ')[0];
 
-        var konu = sifreSifirlama
-            ? $"DiyetBütçem şifre sıfırlama kodun: {kod}"
-            : $"DiyetBütçem doğrulama kodun: {kod}";
-        var amacCumlesi = sifreSifirlama
-            ? "Şifreni sıfırlamak için kodun:"
-            : "E-posta adresini doğrulamak için kodun:";
-        var uyari = sifreSifirlama
-            ? "Şifre sıfırlamayı sen istemediysen bu e-postayı yok say; şifren değişmez."
-            : "Bu hesabı sen açmadıysan bu e-postayı yok sayabilirsin.";
+        var (konu, amacCumlesi, uyari) = amac switch
+        {
+            KodAmaci.SifreSifirlama => (
+                $"DiyetBütçem şifre sıfırlama kodun: {kod}",
+                "Şifreni sıfırlamak için kodun:",
+                "Şifre sıfırlamayı sen istemediysen bu e-postayı yok say; şifren değişmez."),
+            KodAmaci.HesapSilme => (
+                $"DiyetBütçem hesap silme kodun: {kod}",
+                "Hesabını ve bütün verilerini kalıcı olarak silmek için kodun:",
+                "Hesabını silmeyi sen istemediysen bu e-postayı yok say; hesabın silinmez. Kodu kimseyle paylaşma."),
+            _ => (
+                $"DiyetBütçem doğrulama kodun: {kod}",
+                "E-posta adresini doğrulamak için kodun:",
+                "Bu hesabı sen açmadıysan bu e-postayı yok sayabilirsin.")
+        };
 
         var metin =
             $"Merhaba {ad},\n\n" +

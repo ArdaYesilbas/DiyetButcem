@@ -15,9 +15,10 @@ Geliştirme sürüyor. Hazır olanlar: kayıt, giriş (e-posta ve şifre ya da G
 e-posta doğrulama (6 haneli kod) ve "şifremi unuttum"; profil (ad, bütçe, haftalık/aylık dönem, açık rızayla
 alerjiler, sevmediği ve kesin kaçındığı besinler); 140 besinlik veritabanı (TürKomp ve USDA değerleri, ev ölçüleri,
 alerjenler, marketfiyati.org.tr fiyatları); diyet listesi (fotoğraftan okuma ya da elle giriş, düzenleme);
-bütçeye göre 7 ya da 30 günlük plan (Planım ekranı). API 2 Aralık 2026'dan beri `https://api.ardayesilbas.com.tr`
-adresinde yayında (Turkticaret, Windows Plesk, SQL Server 2022). Sıradaki adımlar: alışveriş listesi, beğenilmeyen
-plan kalemini değiştirme ve Google Play kapalı testi.
+bütçeye göre 7 ya da 30 günlük plan (Planım ekranı); plandaki bir besini elle değiştirme; planın ya da bir haftasının
+alışveriş listesi; uygulamadan ya da web'den hesap silme ve gizlilik politikası. API 2 Aralık 2026'dan beri
+`https://api.ardayesilbas.com.tr` adresinde yayında (Turkticaret, Windows Plesk, SQL Server 2022). Sıradaki adım:
+Google Play kapalı testi.
 
 ## API uçları
 
@@ -33,6 +34,9 @@ plan kalemini değiştirme ve Google Play kapalı testi.
 | POST | `/api/auth/eposta-dogrula` | 6 haneli kodu doğrular, yeni token'lar döner (JWT gerekli) |
 | POST | `/api/auth/sifre-sifirlama-kodu` | Şifre sıfırlama kodu gönderir; e-posta kayıtlı olsun olmasın 204 |
 | POST | `/api/auth/sifre-sifirla` | Kodla yeni şifre; bütün eski oturumlar kapanır, yeni token'lar döner |
+| DELETE | `/api/auth/hesap` | Hesabı ve bütün verileri (listeler, planlar, tercihler, oturumlar) kalıcı olarak siler (JWT gerekli) |
+| POST | `/api/auth/hesap-silme-kodu` | Web'den hesap silme: e-postaya 6 haneli kod gönderir; e-posta kayıtlı olsun olmasın 204 |
+| POST | `/api/auth/hesap-sil` | Web'den hesap silme: e-posta ve kod doğruysa hesabı ve bütün verileri siler |
 | GET | `/api/profil` | Ad, e-posta, bütçe, dönem, alerjiler, sevmediği besinler (doğrulanmış e-posta gerekli) |
 | PUT | `/api/profil` | Ad, bütçe ve dönemi günceller |
 | PUT | `/api/profil/alerjenler` | Alerjenleri değiştirir; liste doluysa açık rıza (KVKK) zorunlu |
@@ -50,6 +54,10 @@ plan kalemini değiştirme ve Google Play kapalı testi.
 | GET | `/api/planlar/{id}` | Plan: gün gün öğünler, gramlar, maliyetler, değişen besinler ve nedenleri |
 | POST | `/api/planlar` | Listeden bütçeye göre plan; `Idempotency-Key` başlığıyla tekrar denemek ikinci plan açmaz |
 | DELETE | `/api/planlar/{id}` | Planı siler |
+| GET | `/api/planlar/{id}/kalemler/{kalemId}/secenekler` | Plandaki besinin yerine konabilecek besinler, en uygunu önce (listedeki besin, aynı tür) |
+| PUT | `/api/planlar/{id}/kalemler/{kalemId}` | Plandaki besini seçilenle değiştirir (bir gün ya da bütün günler); maliyet yeniden hesaplanır |
+| GET | `/api/planlar/{id}/alisveris?hafta=` | Alışveriş listesi: planın ya da bir haftasının besinleri, markette alınacak miktar (adet, kg, L) ve tahmini tutar |
+| GET | `/gizlilik`, `/hesap-silme` | Tarayıcıda açılan gizlilik politikası ve hesap silme sayfaları (Google Play bu adresleri ister) |
 | GET | `/api/durum` | API ayakta mı |
 
 Kayıt, giriş (Google dahil) ve şifre sıfırlama aynı IP'den dakikada toplam 10 istekle sınırlı. Kodlar 15 dakika geçerli, bir koda en
@@ -71,6 +79,9 @@ Flutter uygulaması ──HTTPS + JWT──▶ .NET 10 Web API ──EF Core─�
 - **Fotoğraf önce telefonda denetlenir.** Google ML Kit ile telefonda (internetsiz) yazı okunur; öğün, ölçü ya da besin adı gibi en az iki ipucu yoksa kullanıcıya sorulur, böylece liste olmayan fotoğraf sunucuya gitmez.
 - **Yapay zekâ yalnızca listeyi okur, hesap yapmaz.** Fotoğraf, içindeki konum ve cihaz bilgileri silinerek Gemini'ye gider ve saklanmaz; kullanıcı her seferinde onay verir. Bütçe ve besin hesabı veritabanındaki değerlerle API'de yapılır; telefon modele hiç bağlanmaz, anahtar sunucuda durur.
 - **Plan motoru (`api/Planlama/PlanMotoru.cs`):** Listedeki "veya"lı seçenekler günlere sırayla dağılır. Alerjen içeren ve kesin kaçınılan besinler aynı gruptan, enerjisinin protein/yağ/karbonhidrat dağılımı ve porsiyondaki proteini yakın bir besinle değişir (yoksa plandan çıkar); sevilmeyenler mümkünse değişir. Aynı besinin başka çeşidi (kırmızı yerine yeşil mercimek) ancak başka aday yoksa seçilir. Fotoğraftan okumada ana malzemesi belli yemekler o besinle eklenir ("1 kase mercimek çorbası" ≈ 40 g kuru kırmızı mercimek); böylece sevilmeyen besin yemekte de değişir. Plan bütçeyi aşarsa en çok tasarruf sağlayan besinden başlayarak yalnızca aynı alt türden (balık yerine balık, kuruyemiş yerine kuruyemiş), planda olmayan, daha ucuz besinler seçilir; tam tahıl yine tam tahılla değişir. Yağlar, salata sebzeleri ve çeşniler bütçe için değişmez; planın %1'inden az kazandıran değişim yapılmaz. Kalori hep aynı kalır: miktarlar azaltılmaz. Vegan, vejetaryen ve ketojenik listelerde yalnızca türe uygun besin önerilir.
+- **Elle değiştirme:** Planım'da bir besine dokununca aynı kurallarla (alerjen, kesin kaçınılan ve sevilmeyen besin yok; kalori dağılımı ve protein yakın) en fazla 6 seçenek gelir; önce aynı alt tür, plan listedeki besini değiştirmişse ilk seçenek listedeki besin. Değişiklik bir günde ya da aynı satırın bütün günlerinde yapılır; istenirse eski besin "sevmediklerim"e eklenir.
+- **Alışveriş listesi (`api/Planlama/AlisverisHesabi.cs`):** Plandaki gramlar besin besin toplanır; yumurta, domates gibi adetle alınanlar adet, süt litre, diğerleri gram ya da kilogram olarak yukarı yuvarlanır. Tutar, alınacak miktarın market fiyatıdır. "Aldım" işaretleri yalnızca telefonda durur.
+- **Hesap silme:** Uygulamada Profil → Hesabımı sil; uygulamaya giremeyen kullanıcı `https://api.ardayesilbas.com.tr/hesap-silme` sayfasında e-postasına gelen kodla siler. Hesapla birlikte listeler, planlar, tercihler, alerjiler, okuma kayıtları ve oturumlar da silinir.
 
 ## Klasörler
 
@@ -78,9 +89,11 @@ Flutter uygulaması ──HTTPS + JWT──▶ .NET 10 Web API ──EF Core─�
 veritabani/   01_tablolar.sql (15 tablo), 02_temel_veri.sql (roller, besin grupları, 14 alerjen),
               03_eposta_dogrulama.sql (e-posta doğrulama ve şifre sıfırlama kodları),
               04_besinler.sql (140 besin: değerler, ev ölçüleri, alerjenler, fiyatlar),
-              05_google_liste_plan.sql (Google ile giriş, kesin kaçınılan besinler, fotoğraf okuma sınırı)
+              05_google_liste_plan.sql (Google ile giriş, kesin kaçınılan besinler, fotoğraf okuma sınırı),
+              06_hesap_silme.sql (web'den hesap silme kodu)
 veritabani/kaynak/  04'ü üreten script ve kaynak verileri (TürKomp, USDA, marketfiyati.org.tr)
 api/          .NET 10 Web API (controller tabanlı); Models/ ve Data/ scaffold ile üretilir, Planlama/ plan motoru
+              ve alışveriş hesabı, Sayfalar/ gizlilik politikası ve hesap silme sayfaları (DLL'e gömülür)
 mobil/        Flutter uygulaması (flutter create ile oluşturulur, kodu lib/ altında)
 Docs/         Kurulum.md, CalismaDuzeni.md, SonrakiCommitMesaji.txt
 ```

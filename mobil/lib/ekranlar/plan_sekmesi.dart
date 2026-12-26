@@ -1,3 +1,4 @@
+import 'package:diyetbutcem/ekranlar/kalem_degistir_sayfasi.dart';
 import 'package:diyetbutcem/ekranlar/plan_olustur_ekrani.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
 import 'package:diyetbutcem/modeller/kullanici.dart';
@@ -12,10 +13,17 @@ import 'package:diyetbutcem/yardimcilar/para.dart';
 import 'package:flutter/material.dart';
 
 /// Ana ekrandaki Planım sekmesi: en son planın günleri, öğünleri, değişen besinler ve tahmini maliyet.
+/// Bir besine dokununca yerine konabilecek besinler açılır (kalem_degistir_sayfasi.dart).
 class PlanSekmesi extends StatefulWidget {
-  const PlanSekmesi({super.key, required this.kullanici});
+  const PlanSekmesi({super.key, required this.kullanici, this.secilenPlanId, this.planSecildi});
 
   final Kullanici kullanici;
+
+  /// Sekmeye dönülünce gösterilecek plan (en son açılan); boşsa en yeni plan.
+  final int? secilenPlanId;
+
+  /// Gösterilen plan değişince: Alışveriş sekmesi de aynı planı açsın diye.
+  final ValueChanged<int>? planSecildi;
 
   @override
   State<PlanSekmesi> createState() => _PlanSekmesiState();
@@ -41,7 +49,7 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
   Future<void> _yukle({int? planId}) async {
     try {
       final planlar = await _servis.listele();
-      final gosterilecek = planId ?? _plan?.id;
+      final gosterilecek = planId ?? _plan?.id ?? widget.secilenPlanId;
       final secilen = planlar.any((p) => p.diyetPlaniId == gosterilecek)
           ? gosterilecek
           : (planlar.isEmpty ? null : planlar.first.diyetPlaniId);
@@ -53,6 +61,7 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
         _plan = plan;
         _hal = EkranHali.hazir;
       });
+      _bildir();
     } on ApiHatasi catch (hata) {
       if (hata.oturumYok) {
         if (mounted) girisEkraninaDon(context);
@@ -81,6 +90,30 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mesaj), behavior: SnackBarBehavior.floating));
   }
 
+  /// Gösterilen planı ana ekrana bildirir.
+  void _bildir() {
+    final id = _plan?.id;
+    if (id != null) widget.planSecildi?.call(id);
+  }
+
+  /// Besine dokununca: yerine konabilecek besinler alt sayfada açılır; biri seçilirse plan güncellenir.
+  Future<void> _kalemiDegistir(PlanKalemi kalem) async {
+    final plan = _plan;
+    if (plan == null) return;
+    final sonuc = await showModalBottomSheet<KalemDegisimSonucu>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => KalemDegistirSayfasi(planId: plan.id, kalem: kalem),
+    );
+    if (sonuc == null || !mounted) return;
+    setState(() => _plan = sonuc.plan);
+    final gunler = sonuc.gunSayisi > 1 ? '${sonuc.gunSayisi} günde' : '${kalem.gunNo}. günde';
+    _mesajGoster('${kalem.besinAd} yerine ${sonuc.yeniBesinAd} kondu ($gunler). '
+        'Tahmini maliyet ${paraYaz(sonuc.plan.ozet.tahminiMaliyet)}.');
+  }
+
   /// Plan bugün sürüyorsa bugünün gün numarası, sürmüyorsa 1.
   int _bugununGunu(Plan plan) {
     final fark = DateUtils.dateOnly(DateTime.now()).difference(plan.ozet.baslangicTarihi).inDays;
@@ -99,6 +132,7 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
       _planlar = [plan.ozet, ..._planlar.where((p) => p.diyetPlaniId != plan.id)];
       _hal = EkranHali.hazir;
     });
+    _bildir();
     if (plan.uyarilar.isNotEmpty) await planUyarilariniGoster(context, plan);
   }
 
@@ -131,6 +165,7 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
         _gun = _bugununGunu(plan);
         _mesgul = false;
       });
+      _bildir();
     } on ApiHatasi catch (hata) {
       _hataGoster(hata.mesaj);
     }
@@ -313,11 +348,15 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
             Text(paraYaz(plan.gunMaliyeti(_gun)), style: yazilar.titleMedium),
           ],
         ),
+        Text(
+          'Bir besini değiştirmek için üstüne dokun.',
+          style: yazilar.bodySmall?.copyWith(color: renkler.onSurfaceVariant),
+        ),
         for (final ogun in plan.gununOgunleri(_gun)) ...[
           const SizedBox(height: 12),
           Text(ogunAdi(ogun.key), style: yazilar.labelLarge?.copyWith(color: renkler.primary)),
           const SizedBox(height: 4),
-          for (final kalem in ogun.value) _PlanKalemiSatiri(kalem: kalem),
+          for (final kalem in ogun.value) _PlanKalemiSatiri(kalem: kalem, basildi: () => _kalemiDegistir(kalem)),
         ],
       ],
     );
@@ -325,9 +364,10 @@ class _PlanSekmesiState extends State<PlanSekmesi> {
 }
 
 class _PlanKalemiSatiri extends StatelessWidget {
-  const _PlanKalemiSatiri({required this.kalem});
+  const _PlanKalemiSatiri({required this.kalem, required this.basildi});
 
   final PlanKalemi kalem;
+  final VoidCallback basildi;
 
   @override
   Widget build(BuildContext context) {
@@ -352,6 +392,7 @@ class _PlanKalemiSatiri extends StatelessWidget {
           kalem.fiyatVar ? paraYaz(kalem.maliyet) : 'fiyat yok',
           style: kalem.fiyatVar ? null : TextStyle(color: renkler.onSurfaceVariant),
         ),
+        onTap: basildi,
       ),
     );
   }

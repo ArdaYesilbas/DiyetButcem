@@ -58,6 +58,86 @@ class PlanKalemi {
   bool get degisti => degisimNedeni != null;
 }
 
+/// Planım'da bir kalemin yerine konabilecek besin (API'deki KalemSecenegiYaniti).
+class KalemSecenegi {
+  const KalemSecenegi({
+    required this.besinId,
+    required this.besinAd,
+    required this.gram,
+    required this.maliyet,
+    required this.listedekiBesin,
+    required this.ayniTur,
+  });
+
+  factory KalemSecenegi.fromJson(Map<String, dynamic> json) {
+    return KalemSecenegi(
+      besinId: json['besinId'] as int,
+      besinAd: json['besinAd'] as String,
+      gram: (json['gram'] as num).toDouble(),
+      maliyet: (json['maliyet'] as num?)?.toDouble(),
+      listedekiBesin: json['listedekiBesin'] as bool,
+      ayniTur: json['ayniTur'] as bool,
+    );
+  }
+
+  final int besinId;
+  final String besinAd;
+
+  /// Listedeki besinle aynı kaloriyi veren miktar.
+  final double gram;
+
+  /// Bir öğünlük tahmini fiyat (TL); fiyatı bilinmiyorsa null.
+  final double? maliyet;
+
+  /// Diyetisyenin listesindeki besin (plan onu değiştirmişti).
+  final bool listedekiBesin;
+
+  /// Listedeki besinle aynı türden (mercimek yerine nohut, somon yerine hamsi).
+  final bool ayniTur;
+}
+
+/// Bir plan kaleminin değiştirme seçenekleri, en uygunu önce (API'deki KalemSecenekleriYaniti).
+class KalemSecenekleri {
+  const KalemSecenekleri({
+    required this.planKalemiId,
+    required this.besinAd,
+    required this.gram,
+    required this.maliyet,
+    required this.fiyatVar,
+    required this.asilBesinAd,
+    required this.ayniKalemSayisi,
+    required this.secenekler,
+  });
+
+  factory KalemSecenekleri.fromJson(Map<String, dynamic> json) {
+    return KalemSecenekleri(
+      planKalemiId: json['planKalemiId'] as int,
+      besinAd: json['besinAd'] as String,
+      gram: (json['gram'] as num).toDouble(),
+      maliyet: (json['maliyet'] as num).toDouble(),
+      fiyatVar: json['fiyatVar'] as bool,
+      asilBesinAd: json['asilBesinAd'] as String?,
+      ayniKalemSayisi: json['ayniKalemSayisi'] as int,
+      secenekler: [
+        for (final secenek in json['secenekler'] as List<dynamic>) KalemSecenegi.fromJson(secenek as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final int planKalemiId;
+  final String besinAd;
+  final double gram;
+  final double maliyet;
+  final bool fiyatVar;
+
+  /// Plan listedeki besini değiştirmişse listedeki besin.
+  final String? asilBesinAd;
+
+  /// "Bütün günlerde" seçilirse değişecek gün sayısı (bu gün dahil).
+  final int ayniKalemSayisi;
+  final List<KalemSecenegi> secenekler;
+}
+
 /// Değişim nedeninin ekranda görünen hâli.
 String degisimMetni(String neden) => switch (neden) {
       'Butce' => 'Bütçe için değişti',

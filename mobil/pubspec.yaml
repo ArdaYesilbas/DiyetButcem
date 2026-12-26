@@ -44,6 +44,10 @@ dependencies:
   image_picker: ^1.2.4
   # Fotoğrafı göndermeden önce telefonda yazı var mı diye bakmak için (internet gerekmez)
   google_mlkit_text_recognition: ^1.0.3
+  # Gizlilik politikasını telefonun tarayıcısında açmak için
+  url_launcher: ^6.3.3
+  # Alışveriş listesindeki "aldım" işaretlerini telefonda saklamak için (gizli bilgi değil)
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:

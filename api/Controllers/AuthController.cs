@@ -1,5 +1,5 @@
-// [KİMLİK KODU] Kayıt, giriş, Google ile giriş, oturum yenileme, çıkış, "ben kimim", e-posta doğrulama ve şifre
-// sıfırlama uçları.
+// [KİMLİK KODU] Kayıt, giriş, Google ile giriş, oturum yenileme, çıkış, "ben kimim", e-posta doğrulama, şifre
+// sıfırlama ve hesap silme uçları.
 using DiyetButcemApi.Data;
 using DiyetButcemApi.DTOs;
 using DiyetButcemApi.Helpers;
@@ -21,12 +21,14 @@ public class AuthController(
     DogrulamaKoduServisi kodServisi,
     GoogleAyarlari googleAyarlari,
     GoogleKimlikDogrulayici googleDogrulayici,
+    HesapSilici hesapSilici,
     ILogger<AuthController> logger) : ControllerBase
 {
     private const string UyeYetkisi = "Uye";
     private const string AyniEpostaMesaji = "Bu e-posta ile açılmış bir hesap var. Giriş yapmayı dene.";
 
-    // Şifre sıfırlamada hangi hatanın olduğu söylenmez: e-postanın kayıtlı olup olmadığı buradan anlaşılmasın.
+    // Şifre sıfırlamada ve web'den hesap silmede hangi hatanın olduğu söylenmez: e-postanın kayıtlı olup olmadığı
+    // buradan anlaşılmasın.
     private const string GecersizSifirlamaKoduMesaji = "Kod hatalı ya da süresi dolmuş. Yeni kod isteyebilirsin.";
 
     // Hesabın Google ile açılıp açılmadığı da söylenmez; ipucu herkese aynı gösterilir.
@@ -398,6 +400,80 @@ public class AuthController(
         // Şifreyi başkası biliyor olabilir: açık oturumların hepsi kapanır.
         await OturumlariKapat(kullanici.KullaniciId);
         return Ok(await OturumAc(kullanici, kullanici.Yetki.Ad));
+    }
+
+    /// <summary>
+    /// Uygulamadan hesap silme (Profil → Hesabımı sil): hesap ve ona ait bütün veriler kalıcı olarak silinir.
+    /// E-postası doğrulanmamış kullanıcı da silebilir. Geri alınamaz.
+    /// </summary>
+    [Authorize]
+    [HttpDelete("hesap")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> HesabiSil(CancellationToken iptal)
+    {
+        if (User.KullaniciId() is not int kullaniciId)
+        {
+            return Unauthorized();
+        }
+
+        // Hesap zaten silinmişse (ör. web'den) token geçersiz sayılır.
+        return await hesapSilici.SilAsync(kullaniciId, iptal) ? NoContent() : Unauthorized();
+    }
+
+    /// <summary>
+    /// Web'deki hesap silme sayfası (/hesap-silme): e-posta kayıtlıysa hesap silme kodu gönderir. Uygulamaya artık
+    /// giremeyen (ör. uygulamayı kaldırmış) kullanıcı da hesabını silebilsin diye. Yanıt, şifremi unuttumdaki gibi
+    /// e-posta kayıtlı olsun olmasın 204'tür; yalnızca sunucunun 10 dakikalık e-posta sınırı doluysa 503 döner.
+    /// </summary>
+    [HttpPost("hesap-silme-kodu")]
+    [EnableRateLimiting(HizSiniri.Kimlik)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> HesapSilmeKodu(HesapSilmeKoduIstegi istek)
+    {
+        if (await kodServisi.PencereBeklemesiAsync() is int bekle)
+        {
+            return GonderimYaniti(new GonderimSonucu(GonderimDurumu.GenelSinir, bekle));
+        }
+
+        var email = EpostaDuzenle(istek.Email);
+        var kullanici = await db.Kullanici.AsNoTracking().SingleOrDefaultAsync(k => k.Email == email);
+        if (kullanici is not null)
+        {
+            var gonderim = await kodServisi.GonderAsync(kullanici, KodAmaci.HesapSilme);
+            if (gonderim.Durum != GonderimDurumu.Gonderildi)
+            {
+                logger.LogInformation("Hesap silme kodu gönderilmedi ({Durum}). Kullanıcı: {KullaniciId}",
+                    gonderim.Durum, kullanici.KullaniciId);
+            }
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>Web'deki hesap silme sayfası: kod doğruysa hesap ve ona ait bütün veriler kalıcı olarak silinir.</summary>
+    [HttpPost("hesap-sil")]
+    [EnableRateLimiting(HizSiniri.Kimlik)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> HesapSil(HesapSilIstegi istek, CancellationToken iptal)
+    {
+        var email = EpostaDuzenle(istek.Email);
+        var kullanici = await db.Kullanici.AsNoTracking().SingleOrDefaultAsync(k => k.Email == email, iptal);
+        if (kullanici is null)
+        {
+            return BadRequest(new { mesaj = GecersizSifirlamaKoduMesaji });
+        }
+
+        var sonuc = await kodServisi.KontrolEtAsync(kullanici.KullaniciId, KodAmaci.HesapSilme, istek.Kod);
+        if (sonuc.Durum != KodDurumu.Dogru)
+        {
+            return BadRequest(new { mesaj = GecersizSifirlamaKoduMesaji });
+        }
+
+        await hesapSilici.SilAsync(kullanici.KullaniciId, iptal);
+        return NoContent();
     }
 
     /// <summary>Erişim token'ı ve yeni bir refresh token üretir; refresh token'ın özetini veritabanına yazar.</summary>

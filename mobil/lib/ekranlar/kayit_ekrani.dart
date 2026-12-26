@@ -1,9 +1,11 @@
 import 'package:diyetbutcem/bilesenler/google_dugmesi.dart';
 import 'package:diyetbutcem/bilesenler/hata_kutusu.dart';
 import 'package:diyetbutcem/ekranlar/yonlendirme.dart';
+import 'package:diyetbutcem/sabitler.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 import 'package:diyetbutcem/servisler/kimlik_servisi.dart';
 import 'package:diyetbutcem/tema.dart';
+import 'package:diyetbutcem/yardimcilar/adres_ac.dart';
 import 'package:diyetbutcem/yardimcilar/bekleme_sayaci.dart';
 import 'package:diyetbutcem/yardimcilar/dogrulayicilar.dart';
 import 'package:diyetbutcem/yardimcilar/ekran_hali.dart';
@@ -173,6 +175,16 @@ class _KayitEkraniState extends State<KayitEkrani> {
                   'kod gerekmez. Bütçeni ve alerjilerini sonra profilinden gireceksin.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Kayıt olarak verilerinin gizlilik politikasında anlatıldığı gibi işleneceğini kabul edersin.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                TextButton(
+                  onPressed: () => adresAc(context, gizlilikAdresi),
+                  child: const Text('Gizlilik politikası'),
                 ),
               ],
             ),

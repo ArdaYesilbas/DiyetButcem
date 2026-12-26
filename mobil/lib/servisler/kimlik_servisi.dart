@@ -109,6 +109,23 @@ class KimlikServisi {
     }
   }
 
+  /// Hesabı ve bütün verileri (listeler, planlar, tercihler) sunucuda kalıcı olarak siler; telefondaki oturum da
+  /// silinir. Hesap zaten silinmişse (401) de telefondaki oturum silinir ve [ApiHatasi] fırlatılır.
+  Future<void> hesabiSil() async {
+    try {
+      await _api.delete('/api/auth/hesap');
+    } on ApiHatasi catch (hata) {
+      if (hata.oturumYok) await _oturumuTemizle();
+      rethrow;
+    }
+    await _oturumuTemizle();
+  }
+
+  Future<void> _oturumuTemizle() async {
+    await _depo.temizle();
+    await GoogleGirisi.cikis();
+  }
+
   Future<Kullanici> _oturumuKaydet(dynamic veri) async {
     final yanit = TokenYaniti.fromJson(veri as Map<String, dynamic>);
     await _depo.kaydet(yanit.accessToken, yanit.refreshToken);

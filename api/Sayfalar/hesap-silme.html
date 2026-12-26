@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiyetBütçem hesabını sil</title>
+<meta name="description" content="DiyetBütçem hesabını ve bütün verilerini kalıcı olarak silme.">
+<meta name="robots" content="noindex">
+<style>
+  :root { --yesil: #2E7D32; --kirmizi: #b3261e; --yazi: #1d1f1c; --soluk: #5b6157; --zemin: #f6f8f4; --kart: #ffffff; --cizgi: #dfe5da; }
+  @media (prefers-color-scheme: dark) {
+    :root { --yesil: #8fd18f; --kirmizi: #f2b8b5; --yazi: #e3e6df; --soluk: #a8b0a2; --zemin: #121411; --kart: #1b1e1a; --cizgi: #30352d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: var(--yazi); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+  .marka { color: var(--yesil); font-weight: 700; letter-spacing: .02em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: 4px 0 16px; }
+  h2 { font-size: 1.15rem; margin: 0 0 8px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 18px 20px; margin: 16px 0; }
+  .soluk { color: var(--soluk); }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  input[type=email], input[type=text] { width: 100%; padding: 12px 14px; font: inherit; color: inherit; background: transparent;
+    border: 1px solid var(--cizgi); border-radius: 8px; }
+  input:focus { outline: 2px solid var(--yesil); outline-offset: 1px; }
+  .onay { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin-top: 16px; }
+  .onay input { margin-top: 5px; width: 18px; height: 18px; }
+  button { margin-top: 16px; width: 100%; min-height: 48px; border: 0; border-radius: 24px; font: inherit; font-weight: 600;
+    color: #fff; background: var(--yesil); cursor: pointer; }
+  button.tehlike { background: var(--kirmizi); }
+  @media (prefers-color-scheme: dark) { button { color: #10140f; } }
+  button:disabled { opacity: .5; cursor: default; }
+  .mesaj { margin-top: 14px; padding: 12px 14px; border-radius: 8px; }
+  .mesaj.hata { border: 1px solid var(--kirmizi); color: var(--kirmizi); }
+  .mesaj.bilgi { border: 1px solid var(--yesil); }
+  .gizli { display: none; }
+  ul { padding-left: 1.2rem; margin: 8px 0 0; }
+  a { color: var(--yesil); }
+  footer { margin-top: 40px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marka">DiyetBütçem</div>
+  <h1>Hesabını ve verilerini sil</h1>
+
+  <div class="kart">
+    <h2>Uygulamadan</h2>
+    <p>Uygulamayı aç, <strong>Profil</strong> sekmesinin en altındaki <strong>Hesabımı sil</strong> düğmesine bas.
+      Hesabın hemen silinir.</p>
+  </div>
+
+  <div class="kart">
+    <h2>Uygulamaya giremiyorsan buradan</h2>
+    <p class="soluk">Hesabının e-posta adresine 6 haneli bir kod göndeririz. Kodu girince hesabın silinir.</p>
+
+    <form id="kodFormu" novalidate>
+      <label for="eposta">Hesabının e-posta adresi</label>
+      <input id="eposta" type="email" autocomplete="email" inputmode="email" required maxlength="150">
+      <button id="kodDugmesi" type="submit">Kod gönder</button>
+    </form>
+
+    <form id="silmeFormu" class="gizli" novalidate>
+      <label for="kod">E-postana gelen kod</label>
+      <input id="kod" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      <label class="onay"><input id="anladim" type="checkbox">
+        <span>Hesabımın ve bütün verilerimin kalıcı olarak silineceğini, bunun geri alınamayacağını anladım.</span></label>
+      <button id="silDugmesi" class="tehlike" type="submit" disabled>Hesabımı kalıcı olarak sil</button>
+    </form>
+
+    <div id="mesaj" class="mesaj gizli" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="kart">
+    <h2>Neler silinir?</h2>
+    <ul>
+      <li>Hesabın: ad soyad, e-posta, şifrenin özeti, Google hesabı bağlantısı</li>
+      <li>Profilin: bütçe ve dönem, alerjiler, sevmediğin ve kesin kaçındığın besinler</li>
+      <li>Diyet listelerin, planların ve fotoğraf okuma kayıtların</li>
+      <li>Bütün telefonlardaki oturumların</li>
+    </ul>
+    <p class="soluk">Veriler hemen ve kalıcı olarak silinir, geri getirilemez. Fotoğraflar zaten saklanmaz.
+      Aynı e-postayla daha sonra yeniden kayıt olabilirsin; yeni hesap boş başlar.</p>
+  </div>
+
+  <footer class="soluk">
+    <a href="/gizlilik">Gizlilik politikası</a> · İletişim: {{ILETISIM_BAGLANTISI}}
+  </footer>
+</main>
+
+<script>
+(function () {
+  var kodFormu = document.getElementById('kodFormu');
+  var silmeFormu = document.getElementById('silmeFormu');
+  var eposta = document.getElementById('eposta');
+  var kod = document.getElementById('kod');
+  var anladim = document.getElementById('anladim');
+  var kodDugmesi = document.getElementById('kodDugmesi');
+  var silDugmesi = document.getElementById('silDugmesi');
+  var mesajKutusu = document.getElementById('mesaj');
+  var gonderiliyor = false;
+
+  function mesaj(metin, tur) {
+    mesajKutusu.textContent = metin;
+    mesajKutusu.className = 'mesaj ' + (tur || 'bilgi');
+  }
+
+  // API'nin hata yanıtından okunabilir metin: {"mesaj": "..."} ya da doğrulama hataları {"errors": {...}}.
+  function hataMetni(durum, veri) {
+    if (veri && typeof veri.mesaj === 'string' && veri.mesaj) {
+      var metin = veri.mesaj;
+      if (veri.bekleSaniye) metin += ' (' + veri.bekleSaniye + ' sn)';
+      return metin;
+    }
+    if (veri && veri.errors) {
+      var satirlar = [];
+      Object.keys(veri.errors).forEach(function (alan) {
+        [].concat(veri.errors[alan]).forEach(function (s) { satirlar.push(String(s)); });
+      });
+      if (satirlar.length) return satirlar.join(' ');
+    }
+    if (durum === 429) return 'Çok fazla deneme yaptın. Bir dakika bekleyip tekrar dene.';
+    if (durum >= 500) return 'Sunucuda bir sorun oluştu. Biraz sonra tekrar dene.';
+    return 'Bir sorun oluştu (' + durum + '). Tekrar dene.';
+  }
+
+  function gonder(yol, govde) {
+    return fetch(yol, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(govde)
+    }).then(function (yanit) {
+      if (yanit.status === 204) return null;
+      return yanit.text().then(function (metin) {
+        var veri = null;
+        try { veri = metin ? JSON.parse(metin) : null; } catch (e) { veri = null; }
+        if (yanit.ok) return veri;
+        throw new Error(hataMetni(yanit.status, veri));
+      });
+    }, function () {
+      throw new Error('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+    });
+  }
+
+  function epostaGecerli(deger) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deger);
+  }
+
+  kodFormu.addEventListener('submit', function (olay) {
+    olay.preventDefault();
+    if (gonderiliyor) return;
+    var adres = eposta.value.trim();
+    if (!epostaGecerli(adres)) { mesaj('Geçerli bir e-posta adresi yaz.', 'hata'); eposta.focus(); return; }
+    gonderiliyor = true;
+    kodDugmesi.disabled = true;
+    mesaj('Kod gönderiliyor...');
+    gonder('/api/auth/hesap-silme-kodu', { email: adres }).then(function () {
+      mesaj('Bu e-postayla açılmış bir hesap varsa 6 haneli kodu gönderdik. Gelmezse spam klasörüne bak. ' +
+        'Kod 15 dakika geçerli.');
+      silmeFormu.classList.remove('gizli');
+      kodDugmesi.textContent = 'Kodu tekrar gönder';
+      kod.focus();
+    }).catch(function (hata) {
+      mesaj(hata.message, 'hata');
+    }).then(function () {
+      gonderiliyor = false;
+      kodDugmesi.disabled = false;
+    });
+  });
+
+  anladim.addEventListener('change', function () {
+    silDugmesi.disabled = !anladim.checked;
+  });
+
+  silmeFormu.addEventListener('submit', function (olay) {
+    olay.preventDefault();
+    if (gonderiliyor || !anladim.checked) return;
+    var deger = kod.value.trim();
+    if (!/^[0-9]{6}$/.test(deger)) { mesaj('Kod 6 haneli bir sayı olmalı.', 'hata'); kod.focus(); return; }
+    gonderiliyor = true;
+    silDugmesi.disabled = true;
+    mesaj('Hesabın siliniyor...');
+    gonder('/api/auth/hesap-sil', { email: eposta.value.trim(), kod: deger }).then(function () {
+      kodFormu.classList.add('gizli');
+      silmeFormu.classList.add('gizli');
+      mesaj('Hesabın ve bütün verilerin silindi. Uygulama telefonunda yüklüyse kaldırabilirsin.');
+    }).catch(function (hata) {
+      mesaj(hata.message, 'hata');
+      silDugmesi.disabled = !anladim.checked;
+    }).then(function () {
+      gonderiliyor = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

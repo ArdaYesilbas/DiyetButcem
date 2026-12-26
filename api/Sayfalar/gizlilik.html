@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiyetBütçem Gizlilik Politikası</title>
+<meta name="description" content="DiyetBütçem uygulamasının kişisel verileri nasıl topladığı, kullandığı, sakladığı ve sildiği.">
+<style>
+  :root { --yesil: #2E7D32; --yazi: #1d1f1c; --soluk: #5b6157; --zemin: #f6f8f4; --kart: #ffffff; --cizgi: #dfe5da; }
+  @media (prefers-color-scheme: dark) {
+    :root { --yesil: #8fd18f; --yazi: #e3e6df; --soluk: #a8b0a2; --zemin: #121411; --kart: #1b1e1a; --cizgi: #30352d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: var(--yazi); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { margin-bottom: 24px; }
+  .marka { color: var(--yesil); font-weight: 700; letter-spacing: .02em; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 4px 0 8px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+  p, li { color: var(--yazi); }
+  .soluk { color: var(--soluk); }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px 20px; margin: 16px 0; }
+  ul { padding-left: 1.2rem; }
+  li { margin: 6px 0; }
+  a { color: var(--yesil); }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--cizgi); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="marka">DiyetBütçem</div>
+  <h1>Gizlilik Politikası</h1>
+  <div class="soluk">Yürürlük tarihi: 26 Aralık 2026</div>
+</header>
+
+<p>Bu politika, DiyetBütçem Android uygulamasının ve uygulamanın bağlandığı sunucunun
+(<code>api.ardayesilbas.com.tr</code>) kişisel verilerini nasıl topladığını, kullandığını, sakladığını ve
+sildiğini anlatır. 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu, uygulamanın
+geliştiricisi <strong>Arda Yeşilbaş</strong>'tır.</p>
+
+<div class="kart">
+  <strong>Kısaca:</strong> Verilerini yalnızca planını ve alışveriş listeni hazırlamak için kullanırız. Reklam
+  göstermeyiz, verilerini satmayız ya da reklam için paylaşmayız. Fotoğrafını saklamayız. Hesabını istediğin an
+  uygulamadan ya da <a href="/hesap-silme">hesap silme sayfasından</a> bütün verilerinle birlikte silebilirsin.
+</div>
+
+<h2>1. Topladığımız veriler</h2>
+<ul>
+  <li><strong>Hesap bilgileri:</strong> ad soyad ve e-posta adresi. E-posta ve şifreyle kayıt olduysan şifren
+    saklanmaz; yalnızca geri çevrilemeyen özeti (PBKDF2-SHA256) saklanır. Google ile giriş yaptıysan Google
+    hesabının kimlik numarası, adın ve e-posta adresin.</li>
+  <li><strong>Profil bilgileri:</strong> bütçen ve bütçenin dönemi (haftalık ya da aylık), sevmediğin ve kesin
+    kaçındığın besinler.</li>
+  <li><strong>Alerjiler:</strong> alerji bilgisi sağlık verisidir (özel nitelikli kişisel veri). Yalnızca açık
+    rıza verirsen kaydedilir; rızanı geri aldığında silinir.</li>
+  <li><strong>Diyet listeleri ve planlar:</strong> listelerinin başlığı, öğünleri ve kalemleri; bunlardan
+    oluşturulan planlar ve tahmini maliyetleri. Alışveriş listesi planından hesaplanır, ayrıca saklanmaz.
+    Alışveriş listesinde "aldım" diye işaretlediklerin yalnızca telefonunda durur.</li>
+  <li><strong>Diyet listesi fotoğrafı:</strong> listeni fotoğraftan okutursan fotoğraf, okunması için Google'ın
+    Gemini yapay zekâ hizmetine gönderilir. Her göndermeden önce onayın istenir. Sunucu, göndermeden önce
+    fotoğraftaki konum, telefon modeli ve çekim tarihi gibi bilgileri siler. Fotoğraf sunucuda saklanmaz;
+    okumanın sonucunda yalnızca senin kaydettiğin liste saklanır.</li>
+  <li><strong>Okuma kayıtları:</strong> günlük okuma sınırı için her okumanın zamanı ve başarılı olup olmadığı;
+    iki günden eski kayıtlar silinir.</li>
+  <li><strong>Doğrulama kodları:</strong> e-posta doğrulama, şifre sıfırlama ve hesap silme için e-postana
+    gönderilen 6 haneli kodların kendisi değil özeti saklanır. Kodlar 15 dakika geçerlidir; eski kayıtlar
+    silinir.</li>
+  <li><strong>Oturum bilgileri:</strong> telefonuna verilen oturum anahtarları telefonunun şifreli deposunda
+    durur; sunucuda yalnızca özetleri saklanır ve süresi dolanlar (en geç 30 gün) silinir.</li>
+  <li><strong>Teknik kayıtlar:</strong> sunucu, güvenlik ve hata ayıklama için gelen isteklerin IP adresini,
+    zamanını ve adresini barındırma sağlayıcısının sunucu günlüklerinde tutar.</li>
+  <li><strong>Telefondaki yazı tanıma:</strong> fotoğrafta liste olup olmadığına telefonda, Google ML Kit ile
+    bakılır; bu sırada fotoğraf telefondan çıkmaz. ML Kit, Google'a teşhis ve kullanım ölçümü için cihaz bilgisi
+    (üretici, model, Android sürümü), uygulamanın paket adı ve sürümü, kuruluma özel bir kimlik ve performans
+    ölçümleri gönderir.</li>
+</ul>
+<p>Konumunu, rehberini, reklam kimliğini ya da fotoğraf galerinin tamamını toplamayız (yalnızca seçtiğin
+fotoğraf okunur). Uygulamada reklam yoktur; reklam ya da pazarlama amaçlı takip aracı kullanılmaz.</p>
+
+<h2>2. Verileri ne için kullanırız</h2>
+<ul>
+  <li>Hesabını açmak, oturumunu yönetmek, e-postanı doğrulamak, şifreni sıfırlamak ve hesabını silmek.</li>
+  <li>Diyet listeni bütçene, alerjilerine ve besin tercihlerine göre plana ve alışveriş listesine çevirmek.</li>
+  <li>Fotoğraftaki diyet listesini okumak.</li>
+  <li>Kötüye kullanımı önlemek (deneme ve günlük sınırlar) ve hataları bulmak.</li>
+</ul>
+<p>E-posta adresine yalnızca senin istediğin kodlar gönderilir; tanıtım ya da toplu e-posta gönderilmez.</p>
+
+<h2>3. Verilerin kimlerle paylaşılır</h2>
+<ul>
+  <li><strong>Google:</strong> Google ile giriş (kimliğinin doğrulanması), Gemini API (fotoğraftan liste okuma)
+    ve ML Kit (yukarıdaki teşhis verileri). Gemini API'nin ücretsiz katmanında Google, gönderilen içeriği kendi
+    ürünlerini geliştirmek için kullanabilir ve içerik çalışanlarınca incelenebilir. Bu yüzden fotoğrafta adının,
+    telefon numaranın ya da başka kişisel bilgilerin görünmemesini istiyoruz. Google'ın gizlilik politikası:
+    <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>.</li>
+  <li><strong>Turkticaret.net (Türkiye):</strong> sunucu, veritabanı ve e-posta gönderimi için barındırma
+    hizmeti.</li>
+</ul>
+<p>Google'ın hizmetleri yurt dışındaki sunucularda çalışır. Fotoğrafın Google'a gönderilmesi için her seferinde
+açık onayın istenir; Google ile giriş isteğe bağlıdır. Bunların dışında verilerin kimseyle paylaşılmaz ve
+satılmaz. Kanunen zorunlu olursa yetkili makamlara bilgi verilebilir.</p>
+
+<h2>4. Saklama süresi</h2>
+<p>Verilerin hesabın açık kaldıkça saklanır. Hesabını sildiğinde hesabın ve ona bağlı bütün veriler veritabanından
+hemen ve kalıcı olarak silinir. Uygulamada sildiğin listeler ve planlar senden gizlenir ve planlarda
+kullanılmaz; veritabanından tamamen silinmeleri hesabını sildiğinde olur.</p>
+
+<h2>5. Güvenlik</h2>
+<ul>
+  <li>Uygulama ile sunucu arasındaki bütün bağlantılar HTTPS ile şifrelenir.</li>
+  <li>Şifreler ve kodlar yalnızca özet olarak saklanır; oturum anahtarları telefonda şifreli depoda durur.</li>
+  <li>Hesabına yalnızca sen erişebilirsin; listelerini ve planlarını başka kullanıcılar göremez.</li>
+</ul>
+
+<h2>6. Hakların</h2>
+<p>KVKK'nın 11. maddesi uyarınca kişisel verilerinin işlenip işlenmediğini öğrenme, bunlar hakkında bilgi isteme,
+amacını öğrenme, aktarıldığı kişileri bilme, eksik ya da yanlışsa düzeltilmesini, silinmesini isteme ve
+işlemeye itiraz etme haklarına sahipsin. Ad soyadını, bütçeni, alerjilerini ve besin tercihlerini uygulamadaki
+Profil sekmesinden kendin düzeltebilirsin. Diğer istekler için {{ILETISIM_BAGLANTISI}} adresine yazabilirsin.</p>
+
+<h2>7. Hesap ve veri silme</h2>
+<ul>
+  <li><strong>Uygulamadan:</strong> Profil sekmesinin en altındaki <em>Hesabımı sil</em> düğmesi.</li>
+  <li><strong>Uygulamaya giremiyorsan:</strong> <a href="/hesap-silme">api.ardayesilbas.com.tr/hesap-silme</a>
+    sayfasında e-postana gelen kodla.</li>
+</ul>
+<p>Silinenler: hesabın, profilin, alerjilerin, besin tercihlerin, diyet listelerin, planların, okuma kayıtların ve
+oturumların. Silme işlemi geri alınamaz.</p>
+
+<h2>8. Çocuklar</h2>
+<p>DiyetBütçem 18 yaşından büyükler için tasarlanmıştır. 18 yaşından küçüklerin verilerini bilerek toplamayız;
+böyle bir hesap fark edersek sileriz.</p>
+
+<h2>9. Değişiklikler</h2>
+<p>Bu politika değişirse yeni hâli bu sayfada, yürürlük tarihiyle birlikte yayımlanır.</p>
+
+<footer class="soluk">
+  DiyetBütçem diyetisyenin yerine geçmez. İletişim: {{ILETISIM_BAGLANTISI}} ·
+  <a href="/hesap-silme">Hesap silme</a>
+</footer>
+</main>
+</body>
+</html>

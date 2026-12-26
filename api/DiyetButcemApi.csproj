@@ -30,4 +30,9 @@
              CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Gizlilik politikası ve hesap silme sayfaları DLL'in içine gömülür: yayında ayrıca dosya yüklemek gerekmez. -->
+    <EmbeddedResource Include="Sayfalar\*.html" LogicalName="Sayfalar.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

@@ -1,9 +1,10 @@
 import 'dart:math';
 
+import 'package:diyetbutcem/modeller/alisveris.dart';
 import 'package:diyetbutcem/modeller/plan.dart';
 import 'package:diyetbutcem/servisler/api_istemci.dart';
 
-/// Planlar: oluşturma, listeleme, görüntüleme ve silme.
+/// Planlar: oluşturma, listeleme, görüntüleme, silme, bir besini elle değiştirme ve alışveriş listesi.
 class PlanServisi {
   final ApiIstemci _api = ApiIstemci.ornek;
 
@@ -38,6 +39,35 @@ class PlanServisi {
 
   Future<void> sil(int id) async {
     await _api.delete('/api/planlar/$id');
+  }
+
+  /// Planın alışveriş listesi. [hafta] boşsa bütün plan; 1. hafta 1-7. günler, 2. hafta 8-14. günler...
+  Future<AlisverisListesi> alisveris(int planId, {int? hafta}) async {
+    final sorgu = hafta == null ? '' : '?hafta=$hafta';
+    final veri = await _api.get('/api/planlar/$planId/alisveris$sorgu');
+    return AlisverisListesi.fromJson(veri as Map<String, dynamic>);
+  }
+
+  /// Plandaki bir besinin yerine konabilecek besinler.
+  Future<KalemSecenekleri> secenekler(int planId, int kalemId) async {
+    final veri = await _api.get('/api/planlar/$planId/kalemler/$kalemId/secenekler');
+    return KalemSecenekleri.fromJson(veri as Map<String, dynamic>);
+  }
+
+  /// Plandaki besini seçilen besinle değiştirir ve planın yeni hâlini döner.
+  /// [tumGunler]: aynı kalem planın bütün günlerinde değişir. [sevmediklereEkle]: eski besin sevmediklerine eklenir.
+  Future<Plan> kalemiDegistir(
+    int planId,
+    int kalemId, {
+    required int besinId,
+    required bool tumGunler,
+    required bool sevmediklereEkle,
+  }) async {
+    final veri = await _api.put(
+      '/api/planlar/$planId/kalemler/$kalemId',
+      govde: {'besinId': besinId, 'tumGunler': tumGunler, 'sevmediklereEkle': sevmediklereEkle},
+    );
+    return Plan.fromJson(veri as Map<String, dynamic>);
   }
 
   /// Rastgele bir GUID (sürüm 4): "Idempotency-Key" başlığı için.

@@ -45,6 +45,61 @@ public record PlanKalemiYaniti(
     string? HamMetin,
     short Sira);
 
+/// <summary>Planım'da bir kalemin yerine konabilecek besin. Maliyet fiyatı bilinmiyorsa null.</summary>
+public record KalemSecenegiYaniti(int BesinId, string BesinAd, decimal Gram, decimal? Maliyet, bool ListedekiBesin, bool AyniTur);
+
+/// <summary>
+/// Bir plan kaleminin değiştirme seçenekleri, en uygunu önce. AsilBesinAd: plan listedeki besini değiştirmişse
+/// listedeki besin. AyniKalemSayisi: "bütün günlerde" seçilirse değişecek kalem (gün) sayısı.
+/// </summary>
+public record KalemSecenekleriYaniti(
+    int PlanKalemiId,
+    int BesinId,
+    string BesinAd,
+    decimal Gram,
+    decimal Maliyet,
+    bool FiyatVar,
+    string? AsilBesinAd,
+    int AyniKalemSayisi,
+    IReadOnlyList<KalemSecenegiYaniti> Secenekler);
+
+public class KalemDegistirIstegi
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Yerine konacak besini seç.")]
+    public int BesinId { get; set; }
+
+    /// <summary>true: bu kalem planın bütün günlerinde (listedeki aynı satır) değişir; false: yalnızca bu günde.</summary>
+    public bool TumGunler { get; set; } = true;
+
+    /// <summary>true: değiştirilen besin sevmediğin besinlere de eklenir; sonraki planlarda yerine başkası gelir.</summary>
+    public bool SevmediklereEkle { get; set; }
+}
+
+/// <summary>
+/// Alışveriş listesinin bir satırı. PlanGrami plandaki toplam (yenilebilir) gramdır; Miktar ve Birim markette
+/// alınacak, yukarı yuvarlanmış miktardır ("12 adet", "1,4 kg", "2,1 L"). Tutar fiyatı bilinmiyorsa null.
+/// </summary>
+public record AlisverisKalemiYaniti(
+    int BesinId,
+    string BesinAd,
+    string Grup,
+    decimal PlanGrami,
+    decimal Miktar,
+    string Birim,
+    decimal? Tutar);
+
+/// <summary>Planın (ya da bir haftasının, IlkGun-SonGun) alışveriş listesi. FiyatsizVar: tutara katılmayan besin var.</summary>
+public record AlisverisYaniti(
+    int DiyetPlaniId,
+    string ListeBaslik,
+    DateOnly BaslangicTarihi,
+    short GunSayisi,
+    short IlkGun,
+    short SonGun,
+    decimal ToplamTutar,
+    bool FiyatsizVar,
+    IReadOnlyList<AlisverisKalemiYaniti> Kalemler);
+
 /// <summary>Plan. Uyarilar yalnızca plan oluşturulurken dolu gelir.</summary>
 public record PlanYaniti(
     int DiyetPlaniId,

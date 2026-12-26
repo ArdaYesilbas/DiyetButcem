@@ -26,11 +26,12 @@ void oturumEkraninaGec(
   );
 }
 
-/// Çıkıştan ya da oturumun süresi dolduktan sonra: bütün ekranlar kapanır, giriş ekranı açılır.
-void girisEkraninaDon(BuildContext context) {
+/// Çıkıştan, hesap silindikten ya da oturumun süresi dolduktan sonra: bütün ekranlar kapanır, giriş ekranı açılır.
+/// [mesaj] giriş ekranının altında birkaç saniye görünür.
+void girisEkraninaDon(BuildContext context, {String? mesaj}) {
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(builder: (_) => const GirisEkrani()),
+    MaterialPageRoute(builder: (_) => GirisEkrani(mesaj: mesaj)),
     (_) => false,
   );
 }

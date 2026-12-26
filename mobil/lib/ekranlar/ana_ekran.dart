@@ -1,10 +1,11 @@
+import 'package:diyetbutcem/ekranlar/alisveris_sekmesi.dart';
 import 'package:diyetbutcem/ekranlar/listeler_sekmesi.dart';
 import 'package:diyetbutcem/ekranlar/plan_sekmesi.dart';
 import 'package:diyetbutcem/ekranlar/profil_sekmesi.dart';
 import 'package:diyetbutcem/modeller/kullanici.dart';
 import 'package:flutter/material.dart';
 
-/// Giriş yapınca açılan ana ekran: alttaki dört sekme. Alışveriş sekmesi sonraki adımda dolacak.
+/// Giriş yapınca açılan ana ekran: alttaki dört sekme (Planım, Listelerim, Alışveriş, Profil).
 class AnaEkran extends StatefulWidget {
   const AnaEkran({super.key, required this.kullanici, this.karsilamaMesaji});
 
@@ -23,6 +24,11 @@ class _AnaEkranState extends State<AnaEkran> {
 
   // Profilde ad soyad değişirse karşılama metni de güncel adı kullansın.
   late Kullanici _kullanici = widget.kullanici;
+
+  // Planım'da ya da Alışveriş'te en son açılan plan: sekmeler arasında geçince aynı plan görünsün.
+  int? _planId;
+
+  void _planSecildi(int planId) => _planId = planId;
 
   static const List<String> _basliklar = ['Planım', 'Listelerim', 'Alışveriş', 'Profil'];
 
@@ -46,12 +52,9 @@ class _AnaEkranState extends State<AnaEkran> {
     return Scaffold(
       appBar: AppBar(title: Text(_basliklar[_sekme])),
       body: switch (_sekme) {
-        0 => PlanSekmesi(kullanici: _kullanici),
+        0 => PlanSekmesi(kullanici: _kullanici, secilenPlanId: _planId, planSecildi: _planSecildi),
         1 => const ListelerSekmesi(),
-        2 => const _YakindaSekmesi(
-            ikon: Icons.shopping_cart_outlined,
-            metin: 'Planına göre alışveriş listen ve tahmini tutar burada olacak.',
-          ),
+        2 => AlisverisSekmesi(planId: _planId, planSecildi: _planSecildi),
         _ => ProfilSekmesi(
             kullanici: _kullanici,
             adSoyadDegisti: (adSoyad) =>
@@ -83,41 +86,6 @@ class _AnaEkranState extends State<AnaEkran> {
             label: 'Profil',
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Henüz yapılmamış sekmeler için bilgi ekranı.
-class _YakindaSekmesi extends StatelessWidget {
-  const _YakindaSekmesi({required this.ikon, required this.metin});
-
-  final IconData ikon;
-  final String metin;
-
-  @override
-  Widget build(BuildContext context) {
-    final renkler = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(ikon, size: 64, color: renkler.primary),
-            const SizedBox(height: 16),
-            Text(
-              metin,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Bu bölüm yakında açılacak.',
-              style: TextStyle(color: renkler.onSurfaceVariant),
-            ),
-          ],
-        ),
       ),
     );
   }
