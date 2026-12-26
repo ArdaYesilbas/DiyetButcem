@@ -217,7 +217,7 @@ warn: DiyetButcemApi.Services.KonsolEpostaGonderici[0]
 ```
 
 Bilgisayardan gerçek e-posta göndermeyi denemek istersen `appsettings.Local.json`'a sunucudakiyle aynı `Eposta`
-bölümünü ekle (`Docs/Yayinlama.md`, 9. bölüm). Bu gönderimler de Turkticaret'in 10 dakikalık sınırına sayılır.
+bölümünü ekle (biçimi `api/appsettings.Production.ornek.json`'da). Bu gönderimler de Turkticaret'in 10 dakikalık sınırına sayılır.
 
 ### Uygulama
 
@@ -340,7 +340,7 @@ Google ile giriş için Google Cloud'da **DiyetButcem** projesi var (<https://co
 ### API ve uygulama
 
 1. `api` klasöründe `dotnet run`. Fotoğraftan okuma için `appsettings.Local.json`'da `YapayZeka:Anahtar` olmalı
-   (`Docs/Yayinlama.md`, 11. bölüm).
+   (anahtar Google AI Studio'dan alınır).
 2. Android Studio'da üstte çıkan **Pub get**'e bas (ya da `mobil` klasöründe `flutter pub get`): yeni paketler
    `google_sign_in`, `image_picker` ve `google_mlkit_text_recognition`. Yeni Android paketleri eklendiği için
    çalışan uygulamayı **■ Stop** ile durdurup baştan derle; yeniden başlatmak (hot restart) yetmez. Sonra

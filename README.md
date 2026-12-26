@@ -82,7 +82,7 @@ veritabani/   01_tablolar.sql (15 tablo), 02_temel_veri.sql (roller, besin grupl
 veritabani/kaynak/  04'ü üreten script ve kaynak verileri (TürKomp, USDA, marketfiyati.org.tr)
 api/          .NET 10 Web API (controller tabanlı); Models/ ve Data/ scaffold ile üretilir, Planlama/ plan motoru
 mobil/        Flutter uygulaması (flutter create ile oluşturulur, kodu lib/ altında)
-Docs/         Kurulum.md, Yayinlama.md, CalismaDuzeni.md, SonrakiCommitMesaji.txt
+Docs/         Kurulum.md, CalismaDuzeni.md, SonrakiCommitMesaji.txt
 ```
 
 ## Kurulum
@@ -90,7 +90,7 @@ Docs/         Kurulum.md, Yayinlama.md, CalismaDuzeni.md, SonrakiCommitMesaji.tx
 Veritabanını SSMS'te kurmak, API'yi çalıştırmak ve scaffold ile modelleri üretmek için adım adım rehber:
 [Docs/Kurulum.md](Docs/Kurulum.md).
 
-API'yi sunucuya (Turkticaret, Windows Plesk) yüklemek için: [Docs/Yayinlama.md](Docs/Yayinlama.md).
+Sunucuya yükleme rehberi sunucu bilgileri içerdiği için depoda tutulmaz; Arda'nın bilgisayarında durur.
 API sunucuda `https://api.ardayesilbas.com.tr` adresinde çalışır; uygulamanın yayın derlemesi bu adrese bağlanır.
 
 ## Gizli bilgiler

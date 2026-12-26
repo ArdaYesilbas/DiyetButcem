@@ -38,3 +38,6 @@ yayin/
 # Gizli ayarlar (bağlantı dizesi, JWT anahtarı, LLM anahtarı): git'e girmez
 api/appsettings.Local.json
 api/appsettings.Production.json
+
+# Yayın rehberi sunucu bilgileri içerir; yalnızca bilgisayarda durur
+Docs/Yayinlama.md
