@@ -177,8 +177,13 @@ void main() {
     // Sevilmeyen besin listede işaretlenir.
     expect(find.textContaining('Sevmediğin besin: planda yerine başka besin gelir'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Listeyi kaydet'), 200, scrollable: kaydirma);
-    await tester.tap(find.text('Listeyi kaydet'));
+    // Üstteki ✓ düğmesi de kaydeder; burada alttaki düğme denenir.
+    expect(find.byTooltip('Listeyi kaydet'), findsOneWidget);
+    final kaydetDugmesi = find.text('Listeyi kaydet');
+    await tester.scrollUntilVisible(kaydetDugmesi, 200, scrollable: kaydirma);
+    // Düğme zaten çizilmişse kaydırma tek adımda yapılır; yeni yeri bir kare sonra bilinir, o yüzden önce kare çizilir.
+    await tester.pumpAndSettle();
+    await tester.tap(kaydetDugmesi);
     await tester.pumpAndSettle();
 
     expect(kaydedilen, isNotNull);
